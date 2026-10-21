@@ -1,0 +1,15 @@
+# MeshEye - не влизат в git
+data/
+server/data/
+node_modules/
+dist/
+_backup/
+_to_delete/
+logs/
+tools/node-v*/
+*.log
+*.db
+*.db-wal
+*.db-shm
+sync.ffs_db
+*.ffs_db

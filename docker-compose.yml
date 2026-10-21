@@ -1,0 +1,24 @@
+# MeshEye („Окото на Меша“) — Docker деплой (Windows Docker Desktop, Linux, Raspberry Pi)
+# Стартиране:  docker compose up -d --build
+# Спиране:     docker compose down
+# Логове:      docker compose logs -f
+# Windows: ползвай ДОКЕР-ОКОТО.bat — проверява и инсталира всичко (WSL2, Docker Desktop, usbipd), закача USB радиото и пуска.
+
+services:
+  okoto:
+    build: ./server
+    image: okoto-na-mesha:latest
+    container_name: okoto-na-mesha
+    restart: unless-stopped
+    ports:
+      - "${OKOTO_PORT:-8080}:8080"
+    environment:
+      - TZ=Europe/Sofia
+      - PORT=8080
+      - DATA_DIR=/app/data
+    volumes:
+      - okoto_data:/app/data
+
+volumes:
+  okoto_data:
+    driver: local

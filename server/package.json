@@ -1,0 +1,23 @@
+{
+  "name": "okoto-na-mesha-server",
+  "productName": "Окото на Меша",
+  "version": "3.9.7",
+  "description": "Eye of the Mesh — self-hosted Meshtastic monitoring server",
+  "main": "server.js",
+  "author": "niki",
+  "license": "GPL-3.0-only",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "protobufjs": "^8.8.0",
+    "serialport": "^13.0.0"
+  },
+  "engines": {
+    "node": ">=22.5"
+  },
+  "optionalDependencies": {
+    "@stoprocent/noble": "2.8.0",
+    "dbus-next": "0.10.2"
+  }
+}

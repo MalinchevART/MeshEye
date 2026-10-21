@@ -1,0 +1,630 @@
+<!DOCTYPE html>
+<html lang="bg">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MeshEye — Окото на Меша · Meshtastic мониторинг</title>
+  <link rel="stylesheet" href="vendor/leaflet.css">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style-extra.css?v=3.9.7">
+  <link rel="icon" href="brand/mesheye-favicon.ico">
+  <link rel="apple-touch-icon" href="brand/mesheye-apple-touch-180.png">
+  <link rel="stylesheet" href="brand.css?v=3.9.7">
+</head>
+<body>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <symbol id="i-dash" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></symbol>
+      <symbol id="i-nodes" viewBox="0 0 24 24"><circle cx="12" cy="5" r="2.5"/><circle cx="5" cy="18" r="2.5"/><circle cx="19" cy="18" r="2.5"/><path d="M11 7.2 6.2 15.8M13 7.2l4.8 8.6M7.5 18h9"/></symbol>
+      <symbol id="i-map" viewBox="0 0 24 24"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14M15 6v14"/></symbol>
+      <symbol id="i-msg" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4V5z"/></symbol>
+      <symbol id="i-pk" viewBox="0 0 24 24"><path d="M3 7l9-4 9 4-9 4-9-4z"/><path d="M3 7v10l9 4 9-4V7M12 11v10"/></symbol>
+      <symbol id="i-tel" viewBox="0 0 24 24"><path d="M3 17l5-6 4 3 4-7 5 6"/><path d="M3 21h18"/></symbol>
+      <symbol id="i-ev" viewBox="0 0 24 24"><path d="M12 3 2 20h20L12 3z"/><path d="M12 10v4M12 17v.5"/></symbol>
+      <symbol id="i-rf" viewBox="0 0 24 24"><circle cx="12" cy="12" r="2"/><path d="M8 8a5.5 5.5 0 0 0 0 8M16 8a5.5 5.5 0 0 1 0 8M5 5a10 10 0 0 0 0 14M19 5a10 10 0 0 1 0 14"/></symbol>
+      <symbol id="i-topo" viewBox="0 0 24 24"><circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="7" r="2.5"/><circle cx="12" cy="18" r="2.5"/><path d="M8.3 7l7.3.2M7.3 8.2l3.6 7.6M16.8 9.2l-3.6 6.6"/></symbol>
+      <symbol id="i-client" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></symbol>
+      <symbol id="i-admin" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 4.5-3.4 8.2-8 9-4.6-.8-8-4.5-8-9V6l8-3z"/><path d="M9 12l2 2 4-4"/></symbol>
+      <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.7M12 17v.5"/></symbol>
+      <symbol id="i-palette" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18c1.2 0 2-.8 2-1.8 0-.5-.2-.9-.5-1.2-.3-.3-.5-.7-.5-1.2 0-1 .8-1.8 1.8-1.8H17a4 4 0 0 0 4-4C21 6.6 17 3 12 3z"/><circle cx="7.5" cy="11" r="1"/><circle cx="10" cy="7" r="1"/><circle cx="15" cy="7" r="1"/></symbol>
+      <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></symbol>
+      <symbol id="i-plug" viewBox="0 0 24 24"><path d="M9 3v5M15 3v5M6 8h12v3a6 6 0 0 1-12 0V8zM12 17v4"/></symbol>
+    </defs>
+  </svg>
+  <aside id="side">
+    <!-- ===== BRAND: MeshEye logo (N&M Control family) — dark / light variant follows the theme ===== -->
+    <div class="brand">
+      <img class="logo-d" src="brand/mesheye-horizontal-tagline-dark.svg" alt="MeshEye — Окото на Меша">
+      <img class="logo-l" src="brand/mesheye-horizontal-tagline-light.svg" alt="MeshEye — Окото на Меша">
+    </div>
+    <nav id="tabs">
+      <button data-tab="dashboard" class="tab"><svg class="ic"><use href="#i-dash"/></svg><span data-i18n="mi_dash">Дашборд</span></button>
+
+      <details class="navgrp" open>
+        <summary data-i18n="g_mon">Мониторинг</summary>
+        <button data-tab="nodes" class="tab sub"><svg class="ic"><use href="#i-nodes"/></svg><span data-i18n="tab_nodes">Нодове</span></button>
+        <button data-tab="map" class="tab sub"><svg class="ic"><use href="#i-map"/></svg><span data-i18n="tab_map">Карта</span></button>
+        <button data-tab="messages" class="tab sub"><svg class="ic"><use href="#i-msg"/></svg><span data-i18n="tab_msg">Съобщения</span></button>
+        <button data-tab="packets" class="tab sub"><svg class="ic"><use href="#i-pk"/></svg><span data-i18n="mi_packets">Пакети</span></button>
+        <button data-tab="telemetry" class="tab sub"><svg class="ic"><use href="#i-tel"/></svg><span data-i18n="tab_tel">Телеметрия</span></button>
+        <button data-tab="events" class="tab sub"><svg class="ic"><use href="#i-ev"/></svg><span data-i18n="tab_ev">Събития</span><span class="navbadge" id="navAlarm" hidden></span></button>
+      </details>
+
+      <details class="navgrp" open>
+        <summary data-i18n="g_rf">Анализ</summary>
+        <button data-tab="rf" class="tab sub"><svg class="ic"><use href="#i-rf"/></svg><span data-i18n="mi_rf">RF анализ</span></button>
+        <button data-tab="topology" class="tab sub"><svg class="ic"><use href="#i-topo"/></svg><span data-i18n="mi_topo">Топология</span></button>
+      </details>
+
+      <details class="navgrp" open>
+        <summary data-i18n="g_tools">Инструменти</summary>
+        <button data-tab="client" class="tab sub"><svg class="ic"><use href="#i-client"/></svg><span data-i18n="mi_client">Meshtastic клиент</span></button>
+        <button data-tab="radio" class="tab sub"><svg class="ic"><use href="#i-admin"/></svg><span data-i18n="mi_sysadmin">Настройки на радиото</span></button>
+        <button data-tab="help" class="tab sub"><svg class="ic"><use href="#i-help"/></svg><span data-i18n="mi_help">Справка</span></button>
+      </details>
+
+      <!-- ===== 3.9.4: MQTT and Automation are real tabs (no longer "coming soon") ===== -->
+      <details class="navgrp" open>
+        <summary data-i18n="g_int">Интеграции</summary>
+        <button data-tab="mqtt" class="tab sub"><svg class="ic"><use href="#i-plug"/></svg><span>MQTT</span><span class="navbadge ok" id="navMqtt" hidden></span></button>
+        <button data-tab="automation" class="tab sub"><svg class="ic"><use href="#i-gear"/></svg><span data-i18n="s_automation">Автоматизация</span></button>
+      </details>
+    </nav>
+    <div class="sidesearch">
+      <input id="globalSearch" class="input" type="text" placeholder="Търсене на нод… (име / № / MAC)">
+    </div>
+    <!-- ===== CREDITS: product of N&M Control · author Malinchev ART · co-developed with the MeshControl team ===== -->
+    <div class="sidetag credits">
+      <div class="crline"><img src="brand/mesheye-appicon.svg" alt=""><div><b><span class="w">Mesh</span><span class="c">Eye</span></b> <b id="verSide">v—</b><span class="muted lang-bg">Окото на Меша</span><span class="muted lang-en">Eye of the Mesh</span></div></div>
+      <div class="crlogos" title="N&M Control · Malinchev ART · MeshControl"><img src="brand/nm-icon.svg" alt="N&M Control"><img src="brand/malinchev-art.png" alt="Malinchev ART"><img src="brand/meshcontrol-icon.svg" alt="MeshControl"></div>
+      <div class="crtext lang-bg">Продукт на <b>N&amp;M Control</b> · Автор <b>Malinchev ART</b> · съвместна разработка с екипа на <b>MeshControl</b></div>
+      <div class="crtext lang-en">A product of <b>N&amp;M Control</b> · Author <b>Malinchev ART</b> · co-developed with the <b>MeshControl</b> team</div>
+    </div>
+  </aside>
+
+  <div id="maincol">
+    <header id="topbar">
+      <div id="connPill" class="pill off"><span class="dot"></span><span id="connText">Не е свързан</span></div>
+      <div id="linkChips" class="linkchips"></div>
+      <div class="spacer"></div>
+      <div id="netStats" class="muted"></div>
+      <button id="btnConnect" class="btn primary"><svg class="ic"><use href="#i-plug"/></svg><span>Свържи</span></button>
+      <button id="btnAdmin" class="btn" title="Администрация на радиото"><svg class="ic"><use href="#i-admin"/></svg><span class="tb-txt" data-i18n="admin_btn">Радио</span></button>
+      <button id="btnSettings" class="btn" title="Настройки"><svg class="ic"><use href="#i-gear"/></svg><span class="tb-txt" data-i18n="settings">Настройки</span></button>
+      <button id="btnTheme" class="btn" title="Цветова палитра (Alt+T)"><svg class="ic"><use href="#i-palette"/></svg></button>
+      <button id="btnLang" class="btn" title="Език / Language">EN</button>
+      <span id="verTop" class="verbadge" title="Версия на MeshEye">v—</span>
+    </header>
+
+    <main>
+      <section id="tab-dashboard" class="tabpane active">
+        <div class="cards">
+          <div class="card"><div class="cico cy">◉</div><div><div class="card-num" id="stTotal">–</div><div class="card-label" data-i18n="c_total">Нодове в мрежата</div><div class="card-sub" id="subTotal"></div></div></div>
+          <div class="card"><div class="cico gr">●</div><div><div class="card-num" id="stOnline">–</div><div class="card-label" data-i18n="c_online">На линия</div><div class="card-sub" id="subOnline"></div></div></div>
+          <div class="card"><div class="cico bl">◈</div><div><div class="card-num" id="stDirect">–</div><div class="card-label" data-i18n="c_direct">Директно чути</div><div class="card-sub" id="subDirect"></div></div></div>
+          <div class="card"><div class="cico wr">▮</div><div><div class="card-num" id="stLow">–</div><div class="card-label" data-i18n="c_low">Ниска батерия</div><div class="card-sub" id="subLow"></div></div></div>
+          <div class="card"><div class="cico pu">♥</div><div><div class="card-num" id="stHealth">–</div><div class="card-label" data-i18n="c_health">Здраве на мрежата</div><div class="card-sub" id="subHealth"></div></div></div>
+        </div>
+        <div class="panel dashnodes">
+          <div class="panel-head"><b data-i18n="d_nodes">Последно чути нодове</b> <span class="chip" id="dashNodesCount">0</span>
+            <span class="muted srclegend" data-i18n="src_legend">A–D = Meshtastic радио · ◆ = MeshCore радио · M = през MQTT · зелено = чут от това радио до 24 ч</span>
+            <button class="btn small" onclick="document.querySelector('[data-tab=nodes]').click()" data-i18n="d_more">всички →</button></div>
+          <div class="tablewrap"><table class="dashtable"><thead><tr><th data-i18n="th_node">Нод</th><th data-i18n="th_heardby">Чут от</th><th data-i18n="th_sig">Сигнал (SNR · RSSI · шум)</th><th data-i18n="th_batt">Батерия</th><th data-i18n="th_heard">Последно чут</th></tr></thead>
+            <tbody id="dashNodes"><tr><td colspan="5" class="empty">–</td></tr></tbody></table></div>
+        </div>
+
+      </section>
+
+  <section id="tab-nodes" class="tabpane">
+        <div class="dashgrid">
+          <div class="panel grow">
+            <div class="panel-head">
+              <input id="searchBox" class="input" type="text" data-i18n-ph="search" placeholder="Търсене…">
+              <label class="flt"><span data-i18n="f_age">Чути за</span>
+                <select id="fAge" class="input"><option value="86400" data-i18n="o_24h">24 часа</option><option value="604800" data-i18n="o_7d">7 дни</option><option value="2592000" data-i18n="o_1m">1 месец</option><option value="0" data-i18n="o_all">всички</option></select></label>
+              <label class="flt"><span data-i18n="f_group">Група</span>
+                <select id="fGroup" class="input"><option value="all" data-i18n="o_all">всички</option><option value="fav" data-i18n="o_fav">Любими</option><option value="g1" data-i18n="o_g1">Група 1</option><option value="g2" data-i18n="o_g2">Група 2</option><option value="none" data-i18n="o_nogrp">без група</option></select></label>
+              <label class="flt"><span data-i18n="f_net">Мрежа</span>
+                <select id="fNet" class="input"><option value="all" data-i18n="o_all">всички</option><option value="mt">Meshtastic</option><option value="mc">◆ MeshCore</option></select></label>
+              <label class="chk"><input type="checkbox" id="onlyOnline"> <span data-i18n="f_online">на линия</span></label>
+              <input type="checkbox" id="onlyFav" hidden>
+              <label class="flt" title="Нодове без група, нечути толкова време, се трият автоматично"><span data-i18n="f_autodel">Авто-триене (без група)</span>
+                <select id="autoDel" class="input"><option value="1" data-i18n="o_1d">1 ден</option><option value="3" data-i18n="o_3d">3 дни</option><option value="7" data-i18n="o_7d">7 дни</option><option value="14" data-i18n="o_14d">14 дни</option><option value="30" data-i18n="o_1m">1 месец</option><option value="0" data-i18n="o_never">никога</option></select></label>
+              <button id="btnExportNodes" class="btn small" data-i18n="exp_csv">Експорт CSV</button>
+            </div>
+            <div class="selbar" id="selBar" hidden>
+              <b id="selCount">0</b> <span data-i18n="sel_n">избрани</span>
+              <label class="flt"><span data-i18n="sel_to">Премести в</span>
+                <select id="selGroup" class="input"><option value="fav" data-i18n="o_fav">Любими</option><option value="g1" data-i18n="o_g1">Група 1</option><option value="g2" data-i18n="o_g2">Група 2</option><option value="" data-i18n="o_nogrp">без група</option></select></label>
+              <button id="btnSelGroup" class="btn small primary" data-i18n="sel_apply">Приложи</button>
+              <button id="btnSelDelete" class="btn small danger" data-i18n="sel_del">Изтрий избраните</button>
+              <button id="btnSelClear" class="btn small" data-i18n="sel_clear">Откажи избора</button>
+            </div>
+            <div class="legend-ages lang-bg"><span><span class="statusdot sd-g"></span>чут скоро (до прага „офлайн“)</span><span title="Meshtastic NodeInfo 3 ч · MeshCore адверт 12 ч (Настройки → Светлини)"><span class="statusdot sd-y"></span>в интервала на автоматичния пакет</span><span><span class="statusdot sd-o"></span>пропуснал автоматичния пакет</span><span><span class="statusdot sd-r"></span>над 24 ч / 2 интервала</span><span><span class="statusdot sd-n"></span>не е чут</span><span><span class="statusdot sd-g me"></span>свързаното радио</span><span class="srcleg"><span class="hb k-meshtastic on">A</span> Meshtastic радио · <span class="hb k-meshcore on">◆A</span> MeshCore · <span class="hb k-mqtt on">M</span> MQTT</span></div><div class="legend-ages lang-en"><span><span class="statusdot sd-g"></span>heard recently (within “offline”)</span><span title="Meshtastic NodeInfo 3 h · MeshCore advert 12 h (Settings → Lights)"><span class="statusdot sd-y"></span>within the automatic packet interval</span><span><span class="statusdot sd-o"></span>missed its automatic packet</span><span><span class="statusdot sd-r"></span>over 24 h / 2 intervals</span><span><span class="statusdot sd-n"></span>never heard</span><span><span class="statusdot sd-g me"></span>connected radio</span><span class="srcleg"><span class="hb k-meshtastic on">A</span> Meshtastic radio · <span class="hb k-meshcore on">◆A</span> MeshCore · <span class="hb k-mqtt on">M</span> MQTT</span></div>
+            <div class="tablewrap">
+              <table>
+                <thead><tr>
+                  <th class="cbcol"><input type="checkbox" id="selAll" title="всички видими"></th><th></th><th data-i18n="th_node">Нод</th><th data-i18n="th_group">Група</th><th data-i18n="th_heardby" title="Кое радио го е чуло (A–D), M = през MQTT">Чут от</th><th data-i18n="th_role">Роля</th><th data-i18n="th_batt">Батерия</th>
+                  <th data-i18n="th_volt">Напрежение</th><th data-i18n="th_sig">Сигнал (SNR · RSSI · шум)</th><th data-i18n="th_heard">Последно чут</th><th data-i18n="th_pos">Позиция</th>
+                </tr></thead>
+                <tbody id="nodesBody"><tr><td colspan="11" class="empty" data-i18n="no_data">Няма данни — задай нод в Настройки.</td></tr></tbody>
+              </table>
+            </div>
+          </div>
+          <div class="panel" id="nodePanel">
+            <div class="panel-head"><b data-i18n="node_details">Детайли за нод</b></div>
+            <div id="nodeDetails" class="nodedetails"><div class="empty">–</div></div>
+          </div>
+        </div>
+      </section>
+
+      <section id="tab-topology" class="tabpane">
+        <div class="telebar">
+          <b class="rftitle" data-i18n="mi_topo">Топология</b>
+          <div class="tlranges" id="tpRanges">
+            <button class="btn small" data-r="1h" data-i18n="o_1hs">1 ч</button><button class="btn small" data-r="24h" data-i18n="o_24hs">24 ч</button><button class="btn small" data-r="7d" data-i18n="o_7d">7 дни</button><button class="btn small" data-r="30d" data-i18n="o_30d">30 дни</button>
+          </div>
+          <label class="chk"><input type="checkbox" class="tpsrc" value="direct" checked> <span data-i18n="tp_direct">директно чути</span></label>
+          <label class="chk"><input type="checkbox" class="tpsrc" value="relay" checked> <span data-i18n="tp_relay">препредадени</span></label>
+          <label class="chk"><input type="checkbox" class="tpsrc" value="neighbor" checked> <span data-i18n="tp_neighbor">NeighborInfo</span></label>
+          <label class="chk"><input type="checkbox" class="tpsrc" value="trace" checked> <span data-i18n="tp_trace">Traceroute</span></label>
+          <label class="chk"><input type="checkbox" class="tpsrc" value="path" checked> <span data-i18n="tp_path">◆ MeshCore пътища</span></label>
+          <button id="tpRelayout" class="btn small" data-i18n="tp_relayout">Подреди отново</button>
+          <span class="muted" id="tpInfo"></span>
+        </div>
+        <div class="tpgrid">
+          <div class="panel tpcanvas"><canvas id="tpCanvas"></canvas><div class="tplegend" data-i18n="tp_legend">Линия = двата нода се чуват · цвят по SNR: зелено ≥ 0 dB, жълто −7…0, червено &lt; −7 · дебелина = брой наблюдения · влачи нодовете, колелцето мащабира</div></div>
+          <div class="panel tpside"><div class="panel-head"><b data-i18n="tp_links">Връзки</b></div><div id="tpSide" class="pkdetailbody"><div class="empty" data-i18n="tp_pick">Кликни нод или линия.</div></div></div>
+        </div>
+      </section>
+
+      <section id="tab-packets" class="tabpane">
+        <div class="pkgrid">
+          <div class="panel grow">
+            <div class="panel-head pkhead">
+              <b data-i18n="w_pack_t">Анализатор на пакети</b>
+              <span class="seg" id="pkNet"><button class="on" data-net="" data-i18n="o_all">всички</button><button data-net="mt">Meshtastic</button><button data-net="mc">◆ MeshCore</button></span>
+              <label class="flt"><span data-i18n="pk_port">Тип</span><select id="pkPort" class="input"><option value="" data-i18n="o_all">всички</option></select></label>
+              <label class="flt"><span data-i18n="pk_node">Нод</span><input id="pkNode" class="input" type="text" placeholder="!31bf2d18 или име" style="width:170px"></label>
+              <label class="flt"><span data-i18n="pk_src">Радио</span><select id="pkSrc" class="input"><option value="" data-i18n="o_all">всички</option></select></label>
+              <label class="flt"><span data-i18n="pk_text">Текст</span><input id="pkQ" class="input" type="text" style="width:150px"></label>
+              <label class="chk"><input type="checkbox" id="pkEnc"> <span data-i18n="pk_enc">само криптирани</span></label>
+              <button id="pkPause" class="btn small" data-i18n="pk_pause">⏸ Пауза</button>
+              <button id="pkCsv" class="btn small" data-i18n="exp_csv">Експорт CSV</button>
+              <span class="muted" id="pkInfo"></span>
+            </div>
+            <div class="pkstats" id="pkStats"></div>
+            <div class="tablewrap" id="pkWrap">
+              <table class="pktable">
+                <thead><tr><th data-i18n="th_time">Време</th><th data-i18n="pk_src">Радио</th><th data-i18n="pk_from">От</th><th data-i18n="pk_to">До</th><th data-i18n="pk_port">Тип</th>
+                  <th data-i18n="pk_ch">Канал</th><th data-i18n="pk_hops">Хопа</th><th data-i18n="th_sig">Сигнал (SNR · RSSI · шум)</th><th data-i18n="pk_size">Байта</th><th data-i18n="pk_content">Съдържание</th></tr></thead>
+                <tbody id="pkBody"><tr><td colspan="10" class="empty">–</td></tr></tbody>
+              </table>
+            </div>
+          </div>
+          <div class="panel pkdetail">
+            <div class="panel-head"><b data-i18n="pk_detail">Детайли на пакета</b></div>
+            <div id="pkDetail" class="pkdetailbody"><div class="empty" data-i18n="pk_pick">Избери пакет от таблицата.</div></div>
+          </div>
+        </div>
+      </section>
+
+<section id="tab-map" class="tabpane">
+        <div class="mapbar">
+          <span class="muted" id="tileHint"></span>
+          <div class="spacer"></div>
+          <label class="chk"><input type="checkbox" id="mapLinks"> <span data-i18n="map_links">Връзки (топология)</span></label>
+          <button id="btnFitMap" class="btn small" data-i18n="fit">Центрирай</button>
+        </div>
+        <div id="map"></div>
+      </section>
+
+      <section id="tab-messages" class="tabpane">
+        <div class="msggrid">
+          <div class="panel convlist">
+            <div class="panel-head"><b data-i18n="conv_title">Канали / разговори</b></div>
+            <div id="convList"></div>
+          </div>
+          <div class="panel chat">
+            <div class="panel-head"><b id="chatTitle">–</b><button class="btn small" id="btnChatCsv" style="margin-left:auto" data-i18n="csv_chat">CSV на чата</button></div>
+            <div id="chatScroll"><div id="chatList"></div></div>
+            <div class="chatinput">
+              <input id="chatText" class="input" type="text" maxlength="200" data-i18n-ph="msg_ph" placeholder="Напишете съобщение…">
+              <button id="chatSend" class="btn primary" data-i18n="send">Изпрати</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="tab-rf" class="tabpane">
+        <div class="telebar">
+          <b class="rftitle" data-i18n="mi_rf">RF анализ</b>
+          <div class="tlranges" id="rfRanges">
+            <button class="btn small" data-r="1h" data-i18n="o_1hs">1 ч</button><button class="btn small" data-r="24h" data-i18n="o_24hs">24 ч</button><button class="btn small" data-r="7d" data-i18n="o_7d">7 дни</button><button class="btn small" data-r="30d" data-i18n="o_30d">30 дни</button>
+          </div>
+          <label class="chk"><input type="checkbox" id="rfDirect" checked> <span data-i18n="rf_direct">само директно чути (0 хопа)</span></label>
+          <span class="muted" id="rfInfo"></span>
+        </div>
+        <div class="rfcards" id="rfCards"></div>
+        <div class="tlgrid">
+          <div class="panel"><div class="panel-head"><b data-i18n="rf_hist">Разпределение на SNR (брой пакети по dB)</b></div><div class="tlc"><canvas id="rfHist"></canvas></div></div>
+          <div class="panel"><div class="panel-head"><b data-i18n="rf_rate">Чути пакети във времето (по радио)</b></div><div class="tlc"><canvas id="rfRate"></canvas></div></div>
+        </div>
+        <div class="panel rfmatrix">
+          <div class="panel-head"><b data-i18n="rf_matrix">Връзки нод ↔ радио</b><span class="muted" data-i18n="rf_matrix_d">медиана SNR (мин…макс) · RSSI · шум · брой пакети; цвят по SNR</span></div>
+          <div class="tablewrap"><table class="rftable"><thead id="rfHead"></thead><tbody id="rfBody"><tr><td class="empty">–</td></tr></tbody></table></div>
+        </div>
+      </section>
+
+      <section id="tab-telemetry" class="tabpane">
+        <div class="telebar">
+          <label class="flt"><span data-i18n="tl_add">Нод</span><select id="tlNode" class="input" style="min-width:260px"></select></label>
+          <button id="tlAdd" class="btn small primary" data-i18n="tl_addbtn">+ Добави за сравнение</button>
+          <div id="tlChips" class="tlchips"></div>
+          <div class="tlranges" id="tlRanges">
+            <button class="btn small" data-r="1h" data-i18n="o_1hs">1 ч</button><button class="btn small" data-r="6h" data-i18n="o_6hs">6 ч</button><button class="btn small" data-r="24h" data-i18n="o_24hs">24 ч</button><button class="btn small" data-r="7d" data-i18n="o_7d">7 дни</button><button class="btn small" data-r="30d" data-i18n="o_30d">30 дни</button>
+          </div>
+          <span class="muted" id="tlInfo"></span>
+        </div>
+        <div class="tlgrid">
+          <div class="panel"><div class="panel-head"><b data-i18n="tl_batt">Батерия (%)</b></div><div class="tlc"><canvas id="tlBatt"></canvas></div></div>
+          <div class="panel"><div class="panel-head"><b data-i18n="tl_volt">Напрежение (V)</b></div><div class="tlc"><canvas id="tlVolt"></canvas></div></div>
+          <div class="panel"><div class="panel-head"><b data-i18n="tl_util">Канал-времене (%)</b></div><div class="tlc"><canvas id="tlUtil"></canvas></div></div>
+          <div class="panel"><div class="panel-head"><b data-i18n="tl_air">Въздушно време TX (%)</b></div><div class="tlc"><canvas id="tlAir"></canvas></div></div>
+          <div class="panel"><div class="panel-head"><b data-i18n="tl_snr">SNR (dB)</b></div><div class="tlc"><canvas id="tlSnr"></canvas></div></div>
+          <div class="panel"><div class="panel-head"><b data-i18n="tl_rssi">RSSI (dBm)</b></div><div class="tlc"><canvas id="tlRssi"></canvas></div></div>
+          <div class="panel"><div class="panel-head"><b data-i18n="tl_noise">Шум (dBm) — на пакет и шумов под на радиото</b></div><div class="tlc"><canvas id="tlNoise"></canvas></div></div>
+          <div class="panel"><div class="panel-head"><b data-i18n="tl_env">Температура (°C) · влажност (%)</b></div><div class="tlc"><canvas id="tlEnv"></canvas></div></div>
+        </div>
+      </section>
+
+      <section id="tab-events" class="tabpane">
+        <div class="panel grow">
+          <div class="panel-head evtabs">
+            <button class="ntab on" data-evt="alarms"><span class="lang-bg">Аларми</span><span class="lang-en">Alarms</span> <span id="alCount" class="alcount"></span></button>
+            <button class="ntab" data-evt="journal"><span class="lang-bg">Журнал на събитията</span><span class="lang-en">Event journal</span></button>
+            <button class="ntab" data-evt="devlog"><span class="lang-bg">Лог от нода</span><span class="lang-en">Node log</span></button>
+          </div>
+          <div id="evAlarms">
+            <div class="frow evfilters">
+              <label class="flt"><span class="lang-bg">Ниво</span><span class="lang-en">Level</span><select id="alLevel" class="input"><option value="">всички / all</option><option value="crit">⛔ критично / critical</option><option value="warn">⚠ предупреждение / warning</option></select></label>
+              <label class="chk" style="flex-direction:row"><input type="checkbox" id="alClosed"> <span class="lang-bg">покажи и затворените</span><span class="lang-en">show closed too</span></label>
+              <button class="btn small primary" id="alAckAll"><span class="lang-bg">Потвърди всички</span><span class="lang-en">Acknowledge all</span></button>
+              <span class="muted" id="alInfo"></span>
+            </div>
+            <div class="tablewrap"><table>
+              <thead><tr><th style="width:120px" class="lang-bg">Ниво</th><th style="width:120px" class="lang-en">Level</th><th style="width:170px" class="lang-bg">Отворена</th><th style="width:170px" class="lang-en">Opened</th><th class="lang-bg">Аларма</th><th class="lang-en">Alarm</th><th style="width:190px" class="lang-bg">Състояние</th><th style="width:190px" class="lang-en">State</th><th style="width:200px"></th></tr></thead>
+              <tbody id="alBody"><tr><td colspan="5" class="empty">–</td></tr></tbody>
+            </table></div>
+          </div>
+          <!-- 3.9.6: the radio's own log — text lines from a USB radio, or LogRecord over the API ("Debug log over API") -->
+          <div id="evDevlog" hidden>
+            <div class="muted" style="margin:6px 0 10px;font-size:15px"><span class="lang-bg">Собственият лог на радиото: по USB идва сам; по Wi-Fi / Bluetooth — включи „Настройки на радиото → Сигурност → Debug лог през API“. Търси: <b>Brownout</b> (захранване), <b>WiFi disconnected</b>, <b>Force close previous TCP connection</b> (друг клиент), <b>Guru Meditation</b> / <b>watchdog</b> (рестарт).</span><span class="lang-en">The radio's own log: over USB it comes by itself; over Wi-Fi / Bluetooth turn on “Radio settings → Security → Debug log over API”. Look for <b>Brownout</b> (power), <b>WiFi disconnected</b>, <b>Force close previous TCP connection</b> (another client), <b>Guru Meditation</b> / <b>watchdog</b> (restart).</span></div>
+            <pre id="devlogBox" class="devlog">–</pre>
+          </div>
+          <div id="evJournal" hidden>
+            <div class="frow evfilters">
+              <label class="flt"><span class="lang-bg">Тип</span><span class="lang-en">Type</span><select id="evType" class="input"><option value="">всички / all</option><option value="alarm">аларма / alarm</option><option value="sys">системно / system</option><option value="newnode">нов нод / new node</option><option value="online">на линия / online</option><option value="offline">офлайн / offline</option><option value="lowbatt">батерия / battery</option></select></label>
+              <label class="flt"><span class="lang-bg">Период</span><span class="lang-en">Period</span><select id="evHours" class="input"><option value="1">1 ч / h</option><option value="24" selected>24 ч / h</option><option value="168">7 д / d</option><option value="720">30 д / d</option></select></label>
+              <label class="flt"><span class="lang-bg">Радио</span><span class="lang-en">Radio</span><select id="evLink" class="input"><option value="">всички / all</option><option>A</option><option>B</option><option>C</option><option>D</option></select></label>
+              <input id="evQ" class="input" type="text" placeholder="Търсене… / Search…" style="max-width:260px">
+              <button id="btnExportEvents" class="btn small" data-i18n="exp_json">Експорт JSON</button>
+              <span class="muted" id="evInfo"></span>
+              <button id="btnClearEvents" class="btn small danger" data-i18n="clear" hidden>Изчисти</button>
+            </div>
+            <div class="tablewrap"><table>
+              <thead><tr><th style="width:170px" data-i18n="th_time">Време</th><th style="width:130px" data-i18n="th_type">Тип</th><th data-i18n="th_event">Събитие</th></tr></thead>
+              <tbody id="eventsBody"><tr><td colspan="3" class="empty" data-i18n="no_events">Няма събития.</td></tr></tbody>
+            </table></div>
+          </div>
+        </div>
+      </section>
+      <section id="tab-radio" class="tabpane">
+        <div class="rd-wrap">
+          <div class="panel rd-top">
+            <div class="rd-links" id="rdLinks"></div>
+            <div class="rd-info" id="rdInfo"></div>
+            <button class="btn primary" id="rdRefresh"><span data-i18n="rd_refresh">Прочети всичко от радиото</span></button>
+            <div class="rd-status" id="rdStatus">–</div>
+          </div>
+          <div class="rd-main">
+            <nav class="panel rd-nav" id="rdNav"></nav>
+            <div class="panel rd-form" id="rdForm"></div>
+          </div>
+          <div class="panel mc-main" id="mcMain" hidden></div>
+        </div>
+      </section>
+      <!-- ===== 3.9.4: MQTT tab — broker, uplink, state, nodes heard through MQTT ===== -->
+      <section id="tab-mqtt" class="tabpane">
+        <div class="panel pagewrap" id="mqttPane"><div class="muted">…</div></div>
+        <div class="panel pagewrap" id="mqttNodes"></div>
+      </section>
+      <!-- ===== 3.9.4: Automation tab — "ping" autoreply (in development) ===== -->
+      <section id="tab-automation" class="tabpane">
+        <div class="panel pagewrap" id="autoPane"><div class="muted">…</div></div>
+      </section>
+      <section id="tab-help" class="tabpane">
+        <div class="panel helpwrap">
+          <div class="lang-bg">
+          <h2>Справка и проверка на версията <span class="verbadge verHelp">v—</span></h2>
+          <p class="muted">Версията се вижда на 3 места: горе вдясно, долу в лявото меню и в заглавието на таба на браузъра. Ако горе пише „⟳ Ctrl+F5“ — браузърът държи стара страница, натисни Ctrl+F5.</p>
+          <div class="aboutcard"><img class="alogo" src="brand/mesheye-horizontal-tagline-dark.svg" alt="MeshEye"><div class="atext"><b>MeshEye — Окото на Меша</b> — локален монитор и клиент за Meshtastic и ◆ MeshCore. Продукт на <b>N&amp;M Control</b> · Автор <b>Malinchev ART</b> · съвместна разработка с екипа на <b>MeshControl</b>.</div><div class="alogos"><img src="brand/nm-icon.svg" alt="N&amp;M Control"><img src="brand/malinchev-art.png" alt="Malinchev ART"><img src="brand/meshcontrol-icon.svg" alt="MeshControl"></div></div>
+          <div class="helpquick"><h3>Бърз старт</h3><ol>
+            <li><b>Свържи радио</b> — горе „＋“ или „Свържи“: USB / COM порт, <b>Bluetooth</b> (сдвои радиото веднъж в Windows → излиза в списъка с портове като „Bluetooth — име“, сървърът се свързва сам), през браузъра (Web Serial), Wi-Fi TCP (Meshtastic :4403, MeshCore :5000) или HTTP / HTTPS. До 4 радиа (A–D) наведнъж; „Автоматично търсене“ ги намира.</li>
+            <li><b>Гледай мрежата</b> — Дашборд (здраве, история, шум), Нодове (светлини, „Чут от“), Карта, Топология.</li>
+            <li><b>Пиши</b> — Съобщения: канали и лични, отговори и реакции.</li>
+            <li><b>MQTT и Автоматизация</b> — собствени раздели в менюто вляво („Интеграции“).</li>
+            <li><b>Разшири</b> — раздел MQTT (източник „M“, uplink по избор: криптирано или разкриптирано), ◆ MeshCore акаунти, автоотговор „ping“, известия, аларми, офлайн карти, архив, API.</li>
+            <li><b>Достъп от друг компютър</b> — Настройки → „Вход и защита“ → Потребители: „Администратор“ (всичко) или „Наблюдател“ (само гледа). Карта → 📍 „Моята позиция“ за радио без GPS (линии и покритие).</li>
+            <li><b>Помощ навсякъде</b> — F1 или ? отваря справката за екрана; Ctrl+K търси във всичко; Настройки → „Пусни съветника отново“.</li></ol></div>
+          <div class="helpgrid">
+            <div><h3>Дашборд</h3><p>Обобщени карти (нодове, онлайн, съобщения), графики на активността и списък „Последно чути нодове“ с буквите на радиата, които са ги чули (A;B).</p></div>
+            <div><h3>Нодове</h3><p>Светлини: зелено = чут до 30 мин (настройка „Офлайн след“) или е свързаното радио, жълто = в интервала на автоматичния пакет (Meshtastic NodeInfo 3 ч, MeshCore адверт 12 ч — Настройки → Светлини), оранжево = пропуснал пакета, червено = над 24 ч / 2 интервала. Детайлите на нода са в табове: Обзор · Сигнал и телеметрия · Заявки · Бележка (нод с бележка 📝 не се трие автоматично). Филтър 24 ч / 7 дни / месец, групи Любими / Група 1 / Група 2, чавки за триене. Клик на нод → панел вдясно със заявки (позиция, телеметрия, сензори, инфо, traceroute).</p></div>
+            <div><h3>Карта</h3><p>Нодовете с позиция, цветът е като в списъка (◆ MeshCore с оранжев кант). Горе: избор на карта (Офлайн / кеш, OpenStreetMap, Топографска, Сателит, Тъмна), отметки Пулс на пакетите · Връзки (топология) · Покритие (директно чути) · 📐 Видимост между две точки, „Центрирай“. Редът „Филтър“: мрежа, „Чути от“ радио, само на линия, само директно чути, име / !id.</p></div>
+            <div><h3>Съобщения</h3><p>Разговорите са в свиваеми групи: Meshtastic канали, лични, по една група за всяко ◆ MeshCore радио. ✓ изпратено, ✓✓ потвърдено, ✗ без потвърждение. Посочи съобщение → ↩ отговор или реакция 👍 ❤️ 😂 📡 ✅. 📒 Дневник (ADIF / CSV), CSV на чата. Съобщенията от MQTT (M) влизат в чата на канала със същото име.</p></div>
+            <div><h3>Пакети</h3><p>Всеки чут пакет на живо. Главен филтър Всички / Meshtastic / ◆ MeshCore, после тип, нод, радио (A–D, M), текст, само криптирани. ×2 / ×3 = чут от няколко наши радиа. Клик → декодирано съдържание, кое радио го чу първо и с какъв сигнал, hex.</p></div>
+            <div><h3>Телеметрия</h3><p>История до 30 дни за до 4 нода: батерия, напрежение, натоварване на ефира, SNR/RSSI/шум, сензори.</p></div>
+            <div><h3>RF анализ</h3><p>Качество на сигнала по радио: хистограма на SNR, пакети във времето, таблица нод ↔ радио (A срещу B).</p></div>
+            <div><h3>Топология</h3><p>Кой кого чува: граф и слой на картата. Източници: пряко, през релей, NeighborInfo, traceroute.</p></div>
+            <div><h3>Настройки на радиото</h3><p>Meshtastic — всички настройки като в официалния клиент (◆ MeshCore радио — виж картата долу): потребител, канали, устройство, позиция, захранване, мрежа, дисплей, LoRa, Bluetooth, сигурност и всички модули (MQTT, телеметрия, Store&amp;Forward…). Плюс действия: фиксирана позиция, сверяване на часа, рестарт, NodeDB, фабрични.</p></div>
+            <div><h3>Иконата до часовника</h3><p>Инсталираната и преносимата версия работят с икона до часовника: двоен клик — отваря; десен бутон — рестарт на сървъра, папка с данни и логове, „Пускай с Windows“, „Спри MeshEye и изход“. Ако сървърът падне, иконата го пуска отново сама.</p></div>
+            <div><h3>Търсене, камбанка, F1</h3><p>Полето горе (Ctrl+K) търси наведнъж в нодовете (име, кратко име, !id, роля, бележка), съобщенията, алармите и събитията за 30 дни — без значение главни/малки букви; ↑↓ Enter отваря. 🔔 — непотвърдените аларми, „Потвърди всички“. F1 или ? — справката за екрана, на който си. Настройки → Изглед — размер на текста.</p></div>
+            <div><h3>Табло и здраве</h3><p>Период 1 ч / 6 ч / 24 ч / 7 д / 30 д (помни се): пакети по мрежа (Meshtastic / ◆ MeshCore) и активни нодове, с ▲▼ спрямо предишния период; за 24 ч и повече — от часовите средни, които остават и след изчистване на старите пакети. „Здраве на мрежата“ — 5 показателя с обяснение и съвет: връзка с радиата, натоварване на ефира, шум, резерв на сигнала, активност; общото е най-лошият. Резерв = SNR − прагът на SF (SF7 −7,5 … SF12 −20 dB) — показва се и при всеки нод.</p></div>
+            <div><h3>Аларми и журнал</h3><p>„Събития“ → Аларми: ⛔ радио без връзка (USB 20 сек, TCP 45 сек — не след ръчно „Изключи“), ⚠ изгубен нод от група, ниска батерия (собствени радиа и групи), шумът на радиото се вдигна с 6 dB над средното за 24 ч. Алармата се затваря сама, „Потвърди“ маха числото в менюто. Журнал: всички събития от базата с филтър по тип, период, радио и текст. Прагове — Настройки → Аларми. Настройки → „Нова версия“: по желание адрес, от който Окото проверява за нова версия (при старт и на 12 ч, без да праща данни). Ако Windows смени COM номера на радиото и има само един свободен USB порт — Окото се свързва там само.</p></div>
+            <div><h3>Архив</h3><p>Настройки → „Архив и възстановяване“: един zip с всичко (настройки, радиа, групи, история, конфигурация на радиата). Възстановяването се прилага при следващ старт; старите файлове остават в data/_before-restore-*.</p></div>
+            <div><h3>Режим „Стена“ и пулс (3.8)</h3><p>📺 горе — цял екран за монитор или телевизор: без менюта, голям часовник, сменя Табло → Карта → Нодове → Топология на 30 сек, нощем (22–6 ч) затъмнява. Esc или клик на часовника — изход. На картата „Пулс на пакетите“: всеки чут пакет пулсира от нода в цвета на типа.</p></div>
+            <div><h3>Хронология на нод и „Кога е буден“ (3.8)</h3><p>Детайли на нод → „Хронология“: 7 × 24 навик (в кои дни и часове се чува за 30 дни; жълтата рамка е „сега“) и предупреждение, ако мълчи по-дълго от обичайното за него. Под това — пакети, батерия, събития и съобщения за 3 дни в един списък.</p></div>
+            <div><h3>Соларен паспорт, сигурност, инвентар (3.8)</h3><p>На таблото: ☀ кои нодове се зареждат от слънце (по батерията за 4 дни) — колко % добавя денят, колко губи нощта и колко нощи изкарва без слънце; 🛡 канали без ключ или с публичния ключ, точна позиция в публичен канал, нодове с еднакъв ключ; 🧰 хардуер, роли и фърмуер. „📰 Седмичен паспорт“ — една страница за печат или PDF.</p></div>
+            <div><h3>Реакции, отговори, дневник (3.8)</h3><p>В чата (Meshtastic): посочи съобщение → ↩ отговор (цитира го) или 👍 ❤️ 😂 📡 ✅ реакция — показва се под съобщението, както в официалните приложения. „📒 Дневник“ — личните съобщения като радиолюбителски дневник, износ ADIF (режим MFSK / MESHTASTIC) и CSV.</p></div>
+            <div><h3>MQTT и автоотговор (3.9.0 / 3.9.1)</h3><p>Раздел MQTT (в менюто вляво, „Интеграции“): един брокер (адрес, порт, TLS, самоподписан сертификат по избор, потребител, парола, topic, канал + ключ; по подразбиране LongFast „AQ==“). Uplink (3.9.1, по избор): пакетите, чути от нашите Meshtastic радиа, отиват към брокера — криптирани с ключа на канала (по подразбиране) или разкриптирани по избор; лични (PKI) съобщения, адресирани до нас, админ пакети и пакети без „OK to MQTT“ от подателя не се пращат. Нодовете от MQTT излизат с „M“ в „Чут от“, пакетите — с източник M, съобщенията от канал, който имаш на радиото — в неговия чат. Автоотговор „ping“ (в разработка): лично „ping“ → радиото отговаря само, веднъж в минута на човек; текстът приема {name} {snr} {rssi} {hops}; по желание и в канали.</p></div>
+            <div><h3>MeshCore акаунти и връзки (3.8.6)</h3><p>Настройки → ◆ MeshCore: до 8 акаунта за вход (име + парола, подредба ▲▼). В детайлите на репитър / стая → Заявки: „Автоматично“ пробва поред запазената за нода парола → акаунта, който е влизал последно (✓) → акаунтите → общата парола → гост и спира при първия успешен; може да избереш точен акаунт, „Гост (без парола)“ или „🧪 Пробвай всички“ — показва за всеки акаунт ✓ админ / ✓ гост / ✗ грешна парола / ✗ няма отговор. Паролите не излизат към браузъра. HTTP връзка: адресът пази схемата и порта — https://… (порт 443, приема самоподписания сертификат на радиото), http://IP:порт. Bluetooth COM порт показва предупреждение — радиата говорят по Bluetooth LE.</p></div>
+            <div><h3>Избор на карта (3.8.4)</h3><p>Карта → падащото „Карта“ горе вляво: Офлайн / кеш (през сървъра, работи и без интернет, ако си изтеглил офлайн картите), OpenStreetMap, Топографска, Сателит, Тъмна — последните четири браузърът ги зарежда направо от интернет. Изборът се помни. Под нея — „Филтър“ (3.8.5): мрежа (всички / Meshtastic / ◆ MeshCore), „Чути от“ кое радио, само на линия, само директно чути, търсене по име или !id; брой нодове на картата, „Изчисти“. Филтърът се помни и важи и за „Центрирай“.</p></div>
+            <div><h3>Горната лента, пакети и чатове (3.8.2)</h3><p>Горе се виждат всички свързани радиа — буква (◆ за MeshCore), име и как е вързано (USB COM…, TCP / HTTP адрес). До тях винаги 4 места A–D; празното „＋“ отваря „Свържи“ за ново радио. Търсенето (Ctrl+K) и логото са долу в лявото меню. „Пакети“ — главен филтър Всички / Meshtastic / ◆ MeshCore; списъкът „Радио“ следва избора. „Съобщения“ — разговорите са в групи (Meshtastic канали, лични, по едно за всяко MeshCore радио), всяка се свива с клик. На 1080p таблото и RF анализът се превъртат, нищо не се отрязва.</p></div>
+            <div><h3>Тест на антена, нов нод, съветник (3.8)</h3><p>RF анализ → „🧪 Тест на антена“: период A със старата антена, период B с новата — медиана на разликата в SNR към общите директно чути нодове. Нов нод в мрежата излиза като картичка (кой го чу, скокове, разстояние, „👋 Поздрави“). При първо пускане — съветник в 4 стъпки. На телефон менюто се отваря с ☰.</p></div>
+            <div><h3>Ехо на пакета (3.7)</h3><p>Когато имаш няколко радиа, един пакет се чува от всяко. В „Пакети“ до буквата на радиото се вижда ×2, ×3…; в детайла — „Ехо“: кое радио го чу първо, със закъснение в ms, и SNR · RSSI · шум · резерв за всяко. Така се вижда коя антена чува по-добре.</p></div>
+            <div><h3>Маршрут до нас и пакетите на нода (3.7)</h3><p>Детайли на нод → „Маршрут“: пътят от нода до всяко наше радио през ретранслаторите, избран така, че най-слабото му звено да е най-силно (по видяното за 7 дни). Числото на стрелката е резервът; оранжевата рамка — тясното място; „Покажи на картата“ го рисува. „Пакети“: лента на последните 24 ч с цвят по тип и последните 40 пакета.</p></div>
+            <div><h3>Топология: цвят и слаби звена (3.7)</h3><p>„Цвят:“ резерв (плавна скала по SF на мрежата), SNR или свежест (колко отдавна е видяна връзката). „⚠ слаби звена“ оставя ярки само връзките под 3 dB резерв; вдясно е списъкът им — клик го показва.</p></div>
+            <div><h3>Шумов термометър и „На живо“ (3.7)</h3><p>На таблото: за всяко наше радио шумовият под сега (стълбчето), медианата за 24 ч (бялата черта) и обхватът за 7 дни; ▲ колко се е вдигнал спрямо медианата. Лентата „На живо“ горе показва последните събития — клик отваря журнала.</p></div>
+            <div><h3>Видимост между две точки (3.7)</h3><p>Карта → „📐 Видимост“ → клик на две точки или два нода. Профил на терена (от интернет услуга за височини), права линия между антените, кривина на Земята (k = 4/3) и зона на Френел за честотата на радиото: чиста / частично / закрито. Височината на антените се сменя долу.</p></div>
+            <div><h3>Цветове и копиране (3.7)</h3><p>Бутонът с палитрата отваря 8 схеми (нови: Аврора, Жарава, Фосфор, Висок контраст) и „Следвай слънцето“ — „Ден“ от изгрев до залез по позицията на радиото. Alt+T — следваща. 📋 до всяка таблица я копира за Excel / LibreOffice.</p></div>
+            <div><h3>API (само четене)</h3><p>Настройки → „API“ → „Създай ключ“. Ключът се показва веднъж — копирай го. Други програми (Home Assistant, Grafana, скриптове) четат през <b>/api/v1/</b>: nodes, nodes/!id, messages?since=, packets?since= (с next_since), alarms, health/net, radios. Само GET — нищо не може да се променя. „Спри“ изключва API веднага; /api/v1/health работи без ключ.</p></div>
+            <div><h3>Качество на IP връзката</h3><p>За радиа през TCP / HTTP компютърът пингва адреса на 10 сек. В чипа горе се вижда закъснение в ms (жълто над прага). При закъснение над 100 ms, колебание над 50 ms или загуби над 5 % за ~1 мин се отваря ⚠ аларма; затваря се сама. Праговете — Настройки → „Качество на IP връзката“.</p></div>
+            <div><h3>Покритие на картата</h3><p>Карта → „Покритие (директно чути)“: от всяко свое радио с позиция се чертаят линии до нодовете, чути директно (0 скока) за последните 7 дни. Цвят по резерва на сигнала: зелено — добър, жълто — на ръба, червено — под прага. Пунктирни кръгове — медиана и най-далечен. Това е измерено, не модел на терена.</p></div>
+            <div><h3>◆ MeshCore („Кора“)</h3><p>Радио с фърмуер MeshCore <b>Companion</b> (USB или Wi-Fi) се добавя в „Свържи“ → Вид: MeshCore → USB / COM порт или TCP порт 5000. Контактите му (чат, репитри, стаи, сензори) влизат в общия списък с ◆; филтър „Мрежа“ в Нодове (важи и за картата). Съобщения: в „Съобщения“ каналите и личните чатове на MeshCore радиото са отделно, с ◆ и буквата му (✓ изпратено, ✓✓ потвърдено, ✗ без потвърждение; до 150 байта). Сигнал SNR · RSSI · шум — от последния пряко чут нод или репитър; всеки чут пакет е в „Пакети“ с ◆ тип. Репитри, стаи и сензори (панелът вдясно на нода): Вход с парола (празно = запазената за нода или общата от Настройки → ◆ MeshCore, иначе гост), Статус (батерия, uptime, шумов под, пакети, ефирно време), Телеметрия (сензори), Trace натам и обратно със SNR на всеки скок, Нулирай пътя. „Открий път“ пита нода за нов път натам и обратно; „Карта на контакта“ дава meshcore:// за копиране. Шумовият под на собственото MeshCore радио (нов фърмуер) влиза в сигнала, „Здраве“ и алармата за шум. Пътищата и trace влизат в „Топология“. Настройки на радиото → чип ◆: име, позиция, адверт (zero-hop / flood), честота · BW · SF · CR (готови EU настройки), мощност, канали с ключове (🎲 нов ключ), карта на контакта (meshcore://) за даване и внасяне, конфигурация във файл, рестарт.</p></div>
+          </div>
+          <h3>Бърз тест (5 минути)</h3>
+          <ol class="helplist">
+            <li>Провери версията горе вдясно — трябва да е <b>v3.9.3</b> и без „⟳“.</li>
+            <li>„Свържи“ → радио A → Web Serial → избери Hydra. Горе се появява чип „A · име на нода“ в зелено.</li>
+            <li>Нодове → твоят нод свети зелено. Смени филтъра на 24 ч и обратно на 7 дни.</li>
+            <li>Клик на друг нод → вдясно „Поискай позиция“ → статус „изпратено…“, после отговор или „няма отговор“ след 90 сек.</li>
+            <li>Пакети → редовете се появяват сами. Клик на ред → вижда се декодирано съдържание.</li>
+            <li>Смени темата (палитрата) и езика (BG/EN) — менютата и иконите остават.</li>
+          </ol>
+                  </div>
+          <div class="lang-en">
+          <h2>Help and version check <span class="verbadge verHelp">v—</span></h2>
+          <p class="muted">The version is shown in 3 places: top right, at the bottom of the left menu and in the browser tab title. If the top shows “⟳ Ctrl+F5”, the browser keeps an old page — press Ctrl+F5.</p>
+          <div class="aboutcard"><img class="alogo" src="brand/mesheye-horizontal-tagline-dark.svg" alt="MeshEye"><div class="atext"><b>MeshEye — Eye of the Mesh</b> — a local monitor and client for Meshtastic and ◆ MeshCore. A product of <b>N&amp;M Control</b> · Author <b>Malinchev ART</b> · co-developed with the <b>MeshControl</b> team.</div><div class="alogos"><img src="brand/nm-icon.svg" alt="N&amp;M Control"><img src="brand/malinchev-art.png" alt="Malinchev ART"><img src="brand/meshcontrol-icon.svg" alt="MeshControl"></div></div>
+          <div class="helpquick"><h3>Quick start</h3><ol>
+            <li><b>Connect a radio</b> — “＋” on top or “Connect”: USB / COM port, <b>Bluetooth</b> (pair the radio once in Windows → it is listed among the ports as “Bluetooth — name”, the server connects by itself), via the browser (Web Serial), Wi-Fi TCP (Meshtastic :4403, MeshCore :5000) or HTTP / HTTPS. Up to 4 radios (A–D) at once; “Auto search” finds them.</li>
+            <li><b>Watch the mesh</b> — Dashboard (health, history, noise), Nodes (lights, “Heard by”), Map, Topology.</li>
+            <li><b>Write</b> — Messages: channels and direct, replies and reactions.</li>
+            <li><b>Extend</b> — the MQTT tab (source “M”, optional uplink: encrypted or decrypted), ◆ MeshCore accounts, “ping” autoreply, notifications, alarms, offline maps, backup, API.</li>
+            <li><b>Access from another computer</b> — Settings → “Login and protection” → Users: “Administrator” (everything) or “Viewer” (only looks). Map → 📍 “My position” for a radio without GPS (links and coverage).</li>
+            <li><b>Help everywhere</b> — F1 or ? opens help for the screen; Ctrl+K searches everything; Settings → “Run the setup wizard again”.</li></ol></div>
+          <div class="helpgrid">
+            <div><h3>Dashboard</h3><p>Summary cards (nodes, online, messages), activity charts and the “Recently heard nodes” list with the letters of the radios that heard them (A;B).</p></div>
+            <div><h3>Nodes</h3><p>Lights: green = heard within 30 min (setting “Offline after”) or the connected radio, yellow = within the automatic packet interval (Meshtastic NodeInfo 3 h, MeshCore advert 12 h — Settings → Lights), orange = missed it, red = over 24 h / 2 intervals. Node details in tabs: Overview · Signal & telemetry · Requests · Note (a node with a 📝 note is never auto-deleted). Filter 24 h / 7 days / month, groups Favorites / Group 1 / Group 2, check boxes to delete. Click a node → panel on the right with requests (position, telemetry, sensors, info, traceroute).</p></div>
+            <div><h3>Map</h3><p>Nodes with a position, coloured like in the list (◆ MeshCore with an orange rim). On top: map choice (Offline / cache, OpenStreetMap, Topographic, Satellite, Dark), toggles Packet pulse · Links (topology) · Coverage (heard directly) · 📐 Line of sight, “Fit”. The “Filter” row: network, “Heard by” radio, online only, heard directly only, name / !id.</p></div>
+            <div><h3>Messages</h3><p>Chats are in folding groups: Meshtastic channels, direct, one group per ◆ MeshCore radio. ✓ sent, ✓✓ confirmed, ✗ not confirmed. Hover a message → ↩ reply or a 👍 ❤️ 😂 📡 ✅ reaction. 📒 Logbook (ADIF / CSV), chat CSV. MQTT (M) messages go to the chat of the channel with the same name.</p></div>
+            <div><h3>Packets</h3><p>Every heard packet live. Main filter All / Meshtastic / ◆ MeshCore, then type, node, radio (A–D, M), text, encrypted only. ×2 / ×3 = heard by several of our radios. Click → decoded content, which radio heard it first and with what signal, hex.</p></div>
+            <div><h3>Telemetry</h3><p>History up to 30 days for up to 4 nodes: battery, voltage, channel utilisation, SNR/RSSI/noise, sensors.</p></div>
+            <div><h3>RF analysis</h3><p>Signal quality per radio: SNR histogram, packets over time, node ↔ radio table (A vs B).</p></div>
+            <div><h3>Topology</h3><p>Who hears whom: graph and map layer. Sources: direct, via relay, NeighborInfo, traceroute.</p></div>
+            <div><h3>Radio settings</h3><p>All settings like the official client: user, channels, device, position, power, network, display, LoRa, Bluetooth, security and every module (MQTT, telemetry, Store&amp;Forward…). Plus actions: fixed position, set time, reboot, NodeDB, factory reset.</p></div>
+            <div><h3>Tray icon</h3><p>The installed and portable versions run with an icon next to the clock: double click opens; right click — restart server, data and logs folder, “Start with Windows”, “Stop MeshEye and exit”. If the server crashes, the icon starts it again.</p></div>
+            <div><h3>Search, bell, F1</h3><p>The field on top (Ctrl+K) searches nodes (name, short name, !id, role, note), messages, alarms and 30 days of events at once — case does not matter; ↑↓ Enter opens. 🔔 — unacknowledged alarms, “Acknowledge all”. F1 or ? — help for the screen you are on. Settings → View — text size.</p></div>
+            <div><h3>Dashboard and health</h3><p>Period 1 h / 6 h / 24 h / 7 d / 30 d (remembered): packets per network (Meshtastic / ◆ MeshCore) and active nodes, with ▲▼ against the previous period; from 24 h on — from hourly averages that stay after old packets are cleaned. “Network health” — 5 indicators with an explanation and advice: radio links, air utilisation, noise, signal reserve, activity; overall is the worst. Reserve = SNR − the SF limit (SF7 −7.5 … SF12 −20 dB) — shown at every node too.</p></div>
+            <div><h3>Alarms and journal</h3><p>“Events” → Alarms: ⛔ radio without link (USB 20 s, TCP 45 s — not after a manual Disconnect), ⚠ lost grouped node, low battery (own radios and groups), the radio noise floor rose 6 dB above its 24 h median. An alarm closes by itself; “Acknowledge” clears the menu counter. Journal: every event from the database, filtered by type, period, radio and text. Thresholds — Settings → Alarms. If Windows changes the radio’s COM number and only one USB port is free, MeshEye connects there by itself.</p></div>
+            <div><h3>Backup</h3><p>Settings → “Backup &amp; restore”: one zip with everything (settings, radios, groups, history, radio configs). A restore is applied on the next start; the old files stay in data/_before-restore-*.</p></div>
+            <div><h3>Wall mode and pulse (3.8)</h3><p>📺 on top — full screen for a monitor or TV: no menus, a big clock, cycles Dashboard → Map → Nodes → Topology every 30 s, dims at night (22–6 h). Esc or a click on the clock exits. On the map “Packet pulse”: every heard packet ripples from its node in the colour of its type.</p></div>
+            <div><h3>Node timeline and “when is it awake” (3.8)</h3><p>Node details → “Timeline”: the 7 × 24 habit (which days and hours it is heard, 30 days; the yellow frame is “now”) and a warning when it is silent longer than usual for it. Below — packets, battery, events and messages of 3 days in one list.</p></div>
+            <div><h3>Solar passport, security, inventory (3.8)</h3><p>On the dashboard: ☀ which nodes charge from the sun (battery, 4 days) — % gained by day, lost by night and nights it lasts without sun; 🛡 channels with no key or the public key, exact position on a public channel, nodes sharing a key; 🧰 hardware, roles and firmware. “📰 Weekly passport” — one page to print or save as PDF.</p></div>
+            <div><h3>Reactions, replies, logbook (3.8)</h3><p>In the chat (Meshtastic): hover a message → ↩ reply (quotes it) or a 👍 ❤️ 😂 📡 ✅ reaction — shown under the message like in the official apps. “📒 Logbook” — direct messages as a ham logbook, ADIF (mode MFSK / MESHTASTIC) and CSV export.</p></div>
+            <div><h3>MQTT and autoreply (3.9.0 / 3.9.1)</h3><p>The MQTT tab (left menu, “Integrations”): one broker (host, port, TLS, optional self-signed certificate, user, password, topic, channel + key; default LongFast “AQ==”). Uplink (3.9.1, optional): packets heard by our Meshtastic radios go to the broker — encrypted with the channel key (default) or decrypted by choice; private (PKI) messages to us, admin packets and packets whose sender did not allow MQTT are never sent. MQTT nodes get “M” in “Heard by”, packets source M, messages of a channel your radio has go to its chat. “ping” autoreply (in development): a direct “ping” → the radio answers by itself, once a minute per sender; the text takes {name} {snr} {rssi} {hops}; optionally in channels too.</p></div>
+            <div><h3>MeshCore accounts and links (3.8.6)</h3><p>Settings → ◆ MeshCore: up to 8 login accounts (name + password, order ▲▼). In a repeater / room → Requests: “Automatic” tries the node’s saved password → the account that got in last (✓) → the accounts → the common password → guest and stops at the first success; you can pick one account, “Guest (no password)” or “🧪 Test them all” — it shows ✓ admin / ✓ guest / ✗ wrong password / ✗ no answer for each. Passwords never reach the browser. HTTP link: the address keeps the scheme and the port — https://… (port 443, the radio’s self-signed certificate is accepted), http://IP:port. A Bluetooth COM port shows a warning — the radios talk Bluetooth LE.</p></div>
+            <div><h3>Map choice (3.8.4)</h3><p>Map → the “Map” list top left: Offline / cache (through the server, works without internet when offline tiles are downloaded), OpenStreetMap, Topographic, Satellite, Dark — the last four are loaded by the browser straight from the internet. The choice is remembered. Below it — “Filter” (3.8.5): network (all / Meshtastic / ◆ MeshCore), “Heard by” which radio, online only, heard directly only, name or !id search; the number of nodes on the map, “Clear”. The filter is remembered and also applies to “Fit”.</p></div>
+            <div><h3>Top bar, packets and chats (3.8.2)</h3><p>The top shows every connected radio — letter (◆ for MeshCore), name and how it is attached (USB COM…, TCP / HTTP address). Next to them there are always 4 slots A–D; an empty “＋” opens “Connect” for a new radio. Search (Ctrl+K) and the logo moved to the bottom of the left menu. “Packets” — main filter All / Meshtastic / ◆ MeshCore; the “Radio” list follows it. “Messages” — chats are grouped (Meshtastic channels, direct, one block per MeshCore radio), each folds with a click. On 1080p the dashboard and RF analysis scroll instead of being cut.</p></div>
+            <div><h3>Antenna test, new node, wizard (3.8)</h3><p>RF analysis → “🧪 Antenna test”: period A with the old antenna, period B with the new — the median SNR difference to the common directly heard nodes. A new node in the mesh pops up as a card (who heard it, hops, distance, “👋 Say hi”). On the first start — a 4-step wizard. On a phone the menu opens with ☰.</p></div>
+            <div><h3>Packet echo (3.7)</h3><p>With several radios one packet is heard by each. In “Packets” ×2, ×3… shows next to the radio letter; the detail shows “Echo”: which radio heard it first, the delay in ms, and SNR · RSSI · noise · reserve for each — which antenna hears better.</p></div>
+            <div><h3>Route to us and the node’s packets (3.7)</h3><p>Node details → “Route”: the path from the node to each of our radios over the relays, chosen so that its weakest hop is the strongest (from the last 7 days). The number on each arrow is the reserve; the orange frame — the bottleneck; “Show on map” draws it. “Packets”: a 24 h strip coloured by type and the last 40 packets.</p></div>
+            <div><h3>Topology: colour and weak links (3.7)</h3><p>“Colour:” reserve (smooth scale by the network SF), SNR or freshness (how long ago the link was seen). “⚠ weak links” keeps only links under 3 dB reserve bright; their list is on the right — click shows one.</p></div>
+            <div><h3>Noise thermometer and “Live” (3.7)</h3><p>On the dashboard: for each of our radios the noise floor now (the bar), the 24 h median (white line) and the 7 day range; ▲ how much it rose over the median. The “Live” ribbon on top shows the latest events — click opens the journal.</p></div>
+            <div><h3>Line of sight (3.7)</h3><p>Map → “📐 Line of sight” → click two points or two nodes. Terrain profile (from an online elevation service), the straight line between the antennas, earth curvature (k = 4/3) and the Fresnel zone for the radio frequency: clear / partial / blocked. Antenna heights can be changed below.</p></div>
+            <div><h3>Colours and copying (3.7)</h3><p>The palette button opens 8 schemes (new: Aurora, Ember, Phosphor, High contrast) and “Follow the sun” — “Day” from sunrise to sunset at the radio position. Alt+T — next. 📋 next to every table copies it for Excel / LibreOffice.</p></div>
+            <div><h3>API (read-only)</h3><p>Settings → “API” → “Create key”. The key is shown once — copy it. Other programs (Home Assistant, Grafana, scripts) read <b>/api/v1/</b>: nodes, nodes/!id, messages?since=, packets?since= (with next_since), alarms, health/net, radios. GET only — nothing can be changed. “Revoke” turns the API off at once; /api/v1/health works without a key.</p></div>
+            <div><h3>IP link quality</h3><p>For TCP / HTTP radios the computer pings the address every 10 s. The chip on top shows the latency in ms (yellow above the limit). Latency over 100 ms, jitter over 50 ms or loss over 5 % for ~1 min opens a ⚠ alarm; it closes by itself. Limits — Settings → “IP link quality”.</p></div>
+            <div><h3>Coverage on the map</h3><p>Map → “Coverage (heard directly)”: from each own radio with a position, lines go to the nodes heard directly (0 hops) in the last 7 days. Colour by signal reserve: green — good, yellow — marginal, red — below the limit. Dashed circles — median and farthest. Measured, not a terrain model.</p></div>
+            <div><h3>◆ MeshCore</h3><p>A radio with MeshCore <b>Companion</b> firmware (USB or Wi-Fi): “Connect” → Kind: MeshCore → USB / COM port or TCP port 5000. Its contacts (chat, repeaters, rooms, sensors) join the shared list with ◆; “Network” filter in Nodes (the map follows it). Messages: the MeshCore radio's channels and direct chats are separate in “Messages”, marked with ◆ and its letter (✓ sent, ✓✓ confirmed, ✗ not confirmed; up to 150 bytes). Signal SNR · RSSI · noise comes from the last node or repeater heard directly; every heard packet is in “Packets” with a ◆ type. Repeaters, rooms and sensors (node panel on the right): Log in with a password (empty = the one saved for the node or the common one from Settings → ◆ MeshCore, else guest), Status (battery, uptime, noise floor, packets, air time), Telemetry (sensors), Trace there and back with SNR per hop, Reset path. “Discover path” asks the node for a fresh path there and back; “Contact card” gives a meshcore:// to copy. The noise floor of the own MeshCore radio (newer firmware) goes to the signal, “Health” and the noise alarm. Paths and traces go to “Topology”. Radio settings → ◆ chip: name, position, advert (zero-hop / flood), frequency · BW · SF · CR (EU presets), TX power, channels with keys (🎲 new key), contact card (meshcore://) to share and import, config file, reboot.</p></div>
+          </div>
+          <h3>Quick test (5 minutes)</h3>
+          <ol class="helplist">
+            <li>Check the version top right — it must be <b>v3.9.3</b> without “⟳”.</li>
+            <li>“Connect” → radio A → Web Serial → pick your radio. A green chip “A · node name” appears on top.</li>
+            <li>Nodes → your node is green. Switch the filter to 24 h and back to 7 days.</li>
+            <li>Click another node → “Request position” on the right → “sent…”, then an answer or “no answer” after 90 s.</li>
+            <li>Packets → rows appear by themselves. Click a row → decoded content.</li>
+            <li>Switch the theme and the language (BG/EN) — menus and icons stay.</li>
+          </ol>
+          </div>
+        </div>
+      </section>
+      <section id="tab-client" class="tabpane">
+        <div class="mapbar">
+          <label class="chk"><input type="radio" name="csrc" value="local" checked> Локален (хостван от сървъра)</label>
+          <label class="chk"><input type="radio" name="csrc" value="online"> Онлайн (client.meshtastic.org)</label>
+          <button id="btnClientDeploy" class="btn small primary" data-i18n="o_cldeploy">⤓ Деплой локален клиент</button>
+          <span class="muted" id="clientStatus">–</span>
+          <div class="spacer"></div>
+          <button id="btnClientNew" class="btn small" data-i18n="o_newtab">Отвори в нов таб</button>
+        </div>
+        <div id="clientHost"><iframe id="clientFrame" title="Meshtastic client" allow="serial; clipboard-write" style="border:0;width:100%;height:100%"></iframe></div>
+      </section>
+    </main>
+  </div>
+
+  <div id="modalConnect" class="modal" hidden>
+    <div class="modalbox" style="width:860px">
+      <div class="modalhead"><b data-i18n="m_title">Свързване</b><button id="btnCloseConnect" class="btn small">✕</button></div>
+      <div class="modalbody">
+        <div class="conngrid one">
+          <div class="conncol">
+            <h3><span class="cico cy" style="width:22px;height:22px;font-size:11px;border-radius:6px">◉</span> Meshtastic · <span style="color:#fb923c">◆ MeshCore</span></h3>
+            <div class="frow">
+              <button id="cmOnline" class="btn small">🌐 <span data-i18n="m_online">Официален онлайн клиент</span></button>
+              <button id="cmLocal" class="btn small">★ <span data-i18n="m_local">Локален клиент (вграден)</span></button>
+            </div>
+            <h4 data-i18n="m_own">Собствена връзка</h4>
+            <div class="frow">
+              <label><span data-i18n="m_dev">Устройство (до 4)</span><select id="cmLink" class="input"></select></label>
+              <label><span data-i18n="m_label">Име (по желание)</span><input id="cmLabel" class="input" type="text" maxlength="24" placeholder="напр. Покрив"></label>
+              <label><span data-i18n="m_net">Вид</span><select id="cmNet" class="input"><option value="meshtastic">Meshtastic</option><option value="meshcore" data-i18n="o_kmc">MeshCore (Companion)</option></select></label>
+              <button id="cmRemove" class="btn small danger" style="align-self:flex-end" data-i18n="m_remove">Махни устройството</button>
+            </div>
+            <label><span data-i18n="m_proto">Протокол</span>
+              <select id="cmProto" class="input">
+                <option value="tcp">TCP (Wi-Fi/Ethernet :4403)</option>
+                <option value="serial" data-i18n="o_tusb">USB / COM порт / Bluetooth (сдвоено в Windows)</option>
+                <option value="ble" data-i18n="o_tbt">Bluetooth през браузъра (резервен начин)</option>
+                <option value="http">Web (HTTP :80)</option>
+              </select>
+            </label>
+            <div class="muted" id="cmNetHint" data-i18n="core_soon" hidden>MeshCore: радио с фърмуер „Companion“ — USB (COM порт или през браузъра), Bluetooth (сдвоено в Windows) или Wi-Fi TCP порт 5000. Контакти, съобщения, сигнал, пакети, батерия.</div>
+            <div class="muted" id="cmBleHint" hidden><span class="lang-bg">Резервен начин — обикновено избери „USB / COM порт / Bluetooth“: там сдвоените радиа излизат като „Bluetooth — име“ и сървърът се свързва сам. Тук: браузърът (Chrome или Edge) се свързва директно с радиото — Meshtastic или ◆ MeshCore Companion. Работи на http://localhost на компютъра с Bluetooth адаптера; табът трябва да остане отворен. Първо сдвои радиото в Windows, ако иска PIN (на екрана му; MeshCore по подразбиране 123456).</span><span class="lang-en">Fallback — normally pick “USB / COM port / Bluetooth”: paired radios are listed there as “Bluetooth — name” and the server connects by itself. Here: the browser (Chrome or Edge) connects straight to the radio — Meshtastic or ◆ MeshCore Companion. Works on http://localhost on the computer with the Bluetooth adapter; keep the tab open. Pair the radio in Windows first if it asks for a PIN (on its screen; MeshCore default 123456).</span></div>
+            <div id="cmTcp" class="frow">
+              <label><span data-i18n="s_host">IP адрес / хост</span><input id="cmHost" class="input" type="text" placeholder="192.168.1.50"></label>
+              <label style="max-width:110px"><span data-i18n="s_port">Порт</span><input id="cmPort" class="input" type="number" value="4403"></label>
+              <!-- 3.9.6: gentle fetch for Wi-Fi radios (ESP32 + high-power LoRa modules choke on one big burst) -->
+              <label class="chk" style="flex-direction:row;align-self:flex-end" id="cmGentleL"><input type="checkbox" id="cmGentle" checked> <span class="lang-bg">Щадящо за нода (на 2 стъпки, при прекъсвания — HTTP)</span><span class="lang-en">Gentle on the node (2 steps, HTTP on drops)</span></label>
+            </div>
+            <div id="cmSerial" class="frow" style="display:none;flex-direction:column;align-items:stretch">
+              <label><span data-i18n="m_comport">COM порт (усб/блутут)</span><select id="cmPortSel" class="input"></select></label>
+              <div class="muted" id="cmKind"></div>
+            </div>
+            <div id="cmHttp" class="frow" style="display:none">
+              <label><span data-i18n="m_httpaddr">Адрес на нода</span><input id="cmHttpHost" class="input" type="text" placeholder="http://192.168.1.50 · https://meshtastic.local · http://IP:порт"></label>
+            </div>
+            <button id="cmAuto" class="btn small">🔎 <span data-i18n="m_auto">Авто: TCP скан + COM портове</span></button>
+            <div class="muted" data-i18n="m_excl">Внимание: COM5 може да се държи само от ЕДИН клиент наведнъж — ако вграденият клиент е отворен, първо натисни Disconnector там.</div>
+            <div class="muted" id="cmAutoRes"></div>
+            <div id="cmFound" class="foundlist"></div>
+            <div class="frow" style="margin-top:6px">
+              <button id="cmConnect" class="btn primary">Свържи</button>
+              <button id="cmDisconnect" class="btn">Изключи</button>
+              <span id="cmStatus" class="muted"></span>
+            </div>
+            <div class="muted" id="cmLive" style="border-top:1px solid var(--border);padding-top:8px">–</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="modalSettings" class="modal" hidden>
+    <div class="modalbox">
+      <div class="modalhead"><b data-i18n="settings">Настройки</b><button id="btnCloseSettings" class="btn small">✕</button></div>
+      <div class="modalbody">
+        <h3 data-i18n="s_conn">Връзка с нода (TCP)</h3>
+        <div class="frow">
+          <label><span data-i18n="s_host">IP адрес / хост на нода</span>
+            <input id="setHost" class="input" type="text" placeholder="напр. 192.168.1.50">
+          </label>
+          <label style="max-width:120px"><span data-i18n="s_port">TCP порт</span>
+            <input id="setPort" class="input" type="number" value="4403">
+          </label>
+        </div>
+        <label class="chk"><input type="checkbox" id="setAutoConnect"> <span data-i18n="s_auto">Автоматично свързване при стартиране</span></label>
+
+        <h3 data-i18n="s_tiles">Офлайн карти</h3>
+        <div class="frow">
+          <button id="btnTilesQuick" class="btn small">🇧🇬 <span data-i18n="t_quick">България · бърза (z6–11)</span></button>
+          <button id="btnTilesDetail" class="btn small">🇧🇬 <span data-i18n="t_detail">България · детайлна (z6–13)</span></button>
+          <button id="btnTilesCancel" class="btn small" hidden data-i18n="t_stop">Стоп</button>
+        </div>
+        <div class="progress" id="tilesProgress" hidden><i></i></div>
+        <div class="muted" id="tilesStatus">–</div>
+        <button id="btnTilesDelete" class="btn small danger" style="align-self:flex-start" data-i18n="t_del">Изтрий офлайн картите</button>
+        <div class="muted" data-i18n="tiles_note">След деплой картата работи изцяло офлайн. Плочки © OpenStreetMap contributors.</div>
+
+        <div class="frow"><button class="btn primary" id="btnWizardAgain" type="button">🧭 <span class="lang-bg">Пусни съветника за настройка отново</span><span class="lang-en">Run the setup wizard again</span></button></div>
+        <h3 data-i18n="s_look">Външен вид</h3>
+        <label style="max-width:280px"><span data-i18n="s_palette">Цветова палитра</span>
+          <select id="setThemeSel" class="input">
+            <option value="nm">N&amp;M (графит / циан) — по подразбиране</option>
+            <option value="night" data-i18n="o_thcyan">MeshEye (тъмносиньо/циан)</option>
+            <option value="aurora">Аврора</option>
+            <option value="ember">Жарава</option>
+            <option value="phosphor">Фосфор</option>
+            <option value="contrast">Висок контраст</option>
+            <option value="abyss" data-i18n="o_thabyss">Бездна (дълбоко синьо)</option>
+            <option value="neon" data-i18n="o_thneon">Неон (виолетово/магента)</option>
+            <option value="day" data-i18n="o_thday">Ден (светла)</option>
+          </select>
+        </label>
+
+        <h3 data-i18n="s_mon">Мониторинг</h3>
+        <div class="frow">
+          <label><span data-i18n="s_offmin">„Офлайн“ след (минути без сигнал)</span>
+            <input id="setOffline" class="input" type="number" min="5" max="720">
+          </label>
+          <label><span data-i18n="s_lowb">Сигнал при батерия под (%)</span>
+            <input id="setLowBatt" class="input" type="number" min="1" max="50">
+          </label>
+        </div>
+
+        <h3 data-i18n="s_about">Относно</h3>
+        <!-- ===== ABOUT / CREDITS (settings) ===== -->
+        <div class="aboutcard">
+          <img class="alogo logo-d" src="brand/mesheye-horizontal-tagline-dark.svg" alt="MeshEye">
+          <div class="atext lang-bg"><b>MeshEye („Окото на Меша“) <span class="verTxt">v3.9.3</span></b> — локален монитор и клиент за Meshtastic и ◆ MeshCore мрежи: до 4 радиа едновременно + MQTT, карта, топология, анализатор на пакети, RF анализ, аларми и чат.<br>
+            Продукт на <b>N&amp;M Control</b> · Автор <b>Malinchev ART</b> · съвместна разработка с екипа на <b>MeshControl</b>.<br>
+            <span class="muted">Отворен код, GPL-3.0 (ползва GPL протоколните дефиниции на Meshtastic). Протоколи: официален Meshtastic Stream API (TCP / Serial / HTTP), MeshCore Companion (USB / TCP), Meshtastic MQTT. Вдъхновено от MeshMonitor (Yeraze, BSD-3) и MeshDash (ruspea). Шрифт Montserrat (SIL OFL).</span></div>
+          <div class="atext lang-en"><b>MeshEye (“Eye of the Mesh”) <span class="verTxt">v3.9.3</span></b> — a local monitor and client for Meshtastic and ◆ MeshCore networks: up to 4 radios at once + MQTT, map, topology, packet analyzer, RF analysis, alarms and chat.<br>
+            A product of <b>N&amp;M Control</b> · Author <b>Malinchev ART</b> · co-developed with the <b>MeshControl</b> team.<br>
+            <span class="muted">Open source, GPL-3.0 (uses the GPL Meshtastic protocol definitions). Protocols: official Meshtastic Stream API (TCP / Serial / HTTP), MeshCore Companion (USB / TCP), Meshtastic MQTT. Inspired by MeshMonitor (Yeraze, BSD-3) and MeshDash (ruspea). Font Montserrat (SIL OFL).</span></div>
+          <div class="alogos"><figure><img src="brand/nm-icon.svg" alt=""><figcaption>N&amp;M Control</figcaption></figure><figure><img src="brand/malinchev-art.png" alt=""><figcaption>Malinchev ART</figcaption></figure><figure><img src="brand/meshcontrol-icon.svg" alt=""><figcaption>MeshControl</figcaption></figure></div>
+        </div>
+      </div>
+      <div class="modalfoot">
+        <button id="btnSaveSettings" class="btn primary" data-i18n="save">Запази</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="vendor/chart.umd.js"></script>
+  <script src="vendor/leaflet.js"></script>
+  <script src="auth.js?v=3.9.7"></script>
+  <script src="demo.js?v=3.9.7"></script>
+  <script src="app.js?v=3.9.7"></script>
+  <script src="extra.js?v=3.9.7"></script>
+  <script src="connect.js?v=3.9.7"></script>
+  <script src="serial-bridge.js?v=3.9.7"></script>
+  <script src="client.js?v=3.9.7"></script>
+  <script src="packets.js?v=3.9.7"></script>
+  <script src="telemetry.js?v=3.9.7"></script>
+  <script src="rf.js?v=3.9.7"></script>
+  <script src="topology.js?v=3.9.7"></script>
+  <script src="vendor/qrcode.js"></script>
+  <script src="radio.js?v=3.9.7"></script>
+  <script src="mcradio.js?v=3.9.7"></script>
+  <script src="alarms.js?v=3.9.7"></script>
+  <script src="dash.js?v=3.9.7"></script>
+  <script src="topbar.js?v=3.9.7"></script>
+  <script src="coverage.js?v=3.9.7"></script>
+  <script src="plus37.js?v=3.9.7"></script>
+  <script src="backup.js?v=3.9.7"></script>
+  <script src="notify.js?v=3.9.7"></script>
+  <script src="plus38.js?v=3.9.7"></script>
+</body>
+</html>

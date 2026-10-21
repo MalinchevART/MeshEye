@@ -1,0 +1,15 @@
+# USB радио в контейнера — добавя се към основния файл:
+#   docker compose -f docker-compose.yml -f docker-compose.usb.yml up -d --build
+# Linux / Raspberry Pi: работи директно. Windows: ДОКЕР-ОКОТО.bat го прави сам.
+# Целият /dev се вижда, а правата са само за серийни устройства (ttyUSB = 188, ttyACM = 166),
+# затова радиото може да се изважда и включва, без да се пипа този файл.
+# Bluetooth (Linux) — с docker-compose.bluetooth.yml (linux/install.sh го добавя сам).
+
+services:
+  okoto:
+    volumes:
+      - /dev:/dev
+    device_cgroup_rules:
+      - 'c 188:* rmw'
+      - 'c 166:* rmw'
+      - 'c 216:* rmw'   # /dev/rfcomm* — класически Bluetooth сериен порт

@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 180" width="320" height="180"><defs>
+<linearGradient id="nm-cb" x1="0" y1="0" x2="1" y2="1">
+  <stop offset="0" stop-color="#00E5FF"/><stop offset="1" stop-color="#007BFF"/></linearGradient>
+<linearGradient id="nm-cbh" x1="0" y1="0" x2="1" y2="0">
+  <stop offset="0" stop-color="#00E5FF"/><stop offset="1" stop-color="#007BFF"/></linearGradient>
+<linearGradient id="nm-sil" x1="0" y1="0" x2="1" y2="1">
+  <stop offset="0" stop-color="#FFFFFF"/><stop offset=".55" stop-color="#C9CED6"/><stop offset="1" stop-color="#8A929E"/></linearGradient>
+<linearGradient id="nm-dk" x1="0" y1="0" x2="1" y2="1">
+  <stop offset="0" stop-color="#4A525D"/><stop offset="1" stop-color="#1A1D21"/></linearGradient>
+<radialGradient id="nm-red" cx=".38" cy=".35" r=".7">
+  <stop offset="0" stop-color="#FF6B6B"/><stop offset=".6" stop-color="#D32F2F"/><stop offset="1" stop-color="#8E1414"/></radialGradient>
+<radialGradient id="nm-node" cx=".35" cy=".3" r=".75">
+  <stop offset="0" stop-color="#7DF3FF"/><stop offset=".55" stop-color="#00E5FF"/><stop offset="1" stop-color="#007BFF"/></radialGradient>
+<filter id="nm-glow" x="-50%" y="-50%" width="200%" height="200%">
+  <feGaussianBlur stdDeviation="4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+<filter id="nm-rglow" x="-150%" y="-150%" width="400%" height="400%">
+  <feGaussianBlur stdDeviation="5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs><g transform="translate(10.00 10.00) scale(1.0000)"><path fill="url(#nm-cb)" d="M14 140 V20 H54 L132 126 V140 H104 L50 66 V140 Z"/><path fill="url(#nm-sil)" d="M170 140 V20 H204 L229 66 L254 20 H288 V140 H256 V72 L236 108 H222 L202 72 V140 Z"/><g stroke="#00E5FF" stroke-width="6" stroke-linecap="round" filter="url(#nm-glow)"><line x1="150" y1="22" x2="150" y2="140"/><line x1="150" y1="140" x2="112" y2="118"/><line x1="150" y1="140" x2="202" y2="104"/><line x1="150" y1="80" x2="186" y2="52"/><line x1="150" y1="40" x2="118" y2="56"/></g><circle cx="150" cy="20" r="18.5" fill="#0F1216"/><circle cx="150" cy="20" r="15" fill="url(#nm-node)"/><circle cx="150" cy="140" r="14.5" fill="#0F1216"/><circle cx="150" cy="140" r="11" fill="url(#nm-node)"/><circle cx="112" cy="118" r="10.5" fill="#0F1216"/><circle cx="112" cy="118" r="7" fill="url(#nm-node)"/><circle cx="202" cy="104" r="10.5" fill="#0F1216"/><circle cx="202" cy="104" r="7" fill="url(#nm-node)"/><circle cx="186" cy="52" r="10.5" fill="#0F1216"/><circle cx="186" cy="52" r="7" fill="url(#nm-node)"/><circle cx="118" cy="56" r="9.5" fill="#0F1216"/><circle cx="118" cy="56" r="6" fill="url(#nm-node)"/><circle cx="150" cy="80" r="19" fill="#0F1216"/><circle cx="150" cy="80" r="14" fill="url(#nm-red)" filter="url(#nm-rglow)"/></g></svg>

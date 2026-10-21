@@ -1,0 +1,68 @@
+#!/usr/bin/env bash
+# ==========================================================================
+#  mesheye — управление на MeshEye („Окото на Меша“) на Linux / Raspberry Pi
+#  (слага се от linux/install.sh в /usr/local/bin)
+#    mesheye status     състояние и адрес
+#    mesheye logs       живи логове (Ctrl+C за изход)
+#    mesheye restart    рестарт      ·  mesheye stop / start
+#    mesheye update     сваля последната версия от GitHub и я слага (данните остават)
+#    mesheye pair       сдвоява Bluetooth радио (Meshtastic / MeshCore) — веднъж
+#    mesheye remove     премахва програмата (данните остават; --purge ги трие)
+# ==========================================================================
+set -uo pipefail
+CONF=/etc/mesheye/install.conf
+SRC_DIR=/opt/mesheye/src
+MODE=native; PORT=8080; COMPOSE_FILES=""; BT=no
+[ -f "$CONF" ] && . "$CONF"
+root() { [ "$(id -u)" -eq 0 ] || { echo "Нужно е sudo:  sudo mesheye $*"; exit 1; }; }
+dc() { (cd "$SRC_DIR" && docker compose -p mesheye $COMPOSE_FILES "$@"); }
+url() { echo "http://$(hostname -I 2>/dev/null | awk '{print $1}'):$PORT"; }
+
+case "${1:-status}" in
+  status)
+    if [ "$MODE" = docker ]; then dc ps; else systemctl status mesheye --no-pager -l 2>/dev/null | head -12 || pgrep -af "server.js"; fi
+    V=$(curl -fsS "http://127.0.0.1:$PORT/api/health" 2>/dev/null | sed -n 's/.*"version":"\([^"]*\)".*/\1/p')
+    [ -n "$V" ] && echo "MeshEye $V работи → $(url)" || echo "MeshEye не отговаря на порт $PORT — виж: mesheye logs" ;;
+  logs)    if [ "$MODE" = docker ]; then dc logs -f --tail 100; else journalctl -u mesheye -f -n 100 2>/dev/null || tail -f /var/lib/mesheye/mesheye.log; fi ;;
+  restart) root restart; if [ "$MODE" = docker ]; then dc restart; else systemctl restart mesheye; fi; echo "рестартиран → $(url)" ;;
+  stop)    root stop;    if [ "$MODE" = docker ]; then dc stop; else systemctl stop mesheye; fi ;;
+  start)   root start;   if [ "$MODE" = docker ]; then dc up -d; else systemctl start mesheye; fi; echo "$(url)" ;;
+  update)  root update;  shift; exec bash "$SRC_DIR/linux/install.sh" --update "$@" ;;
+  remove|uninstall) root remove; shift; exec bash "$SRC_DIR/linux/install.sh" --remove "$@" ;;
+  url)     url ;;
+  pair)
+    # ---- Bluetooth pairing: scan → pick → PIN → trust (BlueZ, the same as „bluetoothctl pair“) ----
+    root pair
+    command -v bluetoothctl >/dev/null 2>&1 || { echo "Няма bluetoothctl — инсталирай bluez (sudo apt install bluez)"; exit 1; }
+    systemctl start bluetooth 2>/dev/null; rfkill unblock bluetooth 2>/dev/null; timeout 5 bluetoothctl power on >/dev/null 2>&1
+    echo "Включи радиото, дръж го наблизо и го изключи от телефона (официалното приложение)."
+    echo "Търся Bluetooth радиа 15 сек..."
+    timeout 16 bluetoothctl --timeout 15 scan on >/dev/null 2>&1 || timeout 15 bluetoothctl scan on >/dev/null 2>&1
+    mapfile -t ALL < <(bluetoothctl devices 2>/dev/null | sed -n 's/^Device \([0-9A-F:]\{17\}\) \(.*\)$/\1 \2/p')
+    mapfile -t L < <(printf '%s\n' "${ALL[@]}" | grep -Ei 'meshtastic|meshcore|_[0-9a-f]{4}$' || true)
+    [ ${#L[@]} = 0 ] && { echo "Не виждам Meshtastic / MeshCore радио. Всички устройства:"; L=("${ALL[@]}"); }
+    [ ${#L[@]} = 0 ] || [ -z "${L[0]}" ] && { echo "Няма устройства. Включен ли е Bluetooth-ът на радиото?"; exit 1; }
+    i=1; for d in "${L[@]}"; do P=$(bluetoothctl info "${d%% *}" 2>/dev/null | grep -q 'Paired: yes' && echo '  (вече сдвоено)'); echo "  [$i] ${d#* }  ${d%% *}$P"; i=$((i+1)); done
+    read -rp "Номер на радиото: " n </dev/tty
+    [[ "$n" =~ ^[0-9]+$ ]] && [ "$n" -ge 1 ] && [ "$n" -le ${#L[@]} ] || { echo "Няма такъв номер."; exit 1; }
+    MAC="${L[$((n-1))]%% *}"; NAME="${L[$((n-1))]#* }"
+    echo "Сдвоявам $NAME ($MAC) — ако поиска PIN, той е на екрана на радиото (без екран: 123456)."
+    coproc BTC { exec bluetoothctl 2>&1; }
+    send() { printf '%s\n' "$1" >&"${BTC[1]}"; }
+    send "agent KeyboardOnly"; send "default-agent"; send "pair $MAC"
+    buf=""; res=""; end=$((SECONDS+60))
+    while [ $SECONDS -lt $end ]; do
+      chunk=""; IFS= read -r -t 0.5 -d '' chunk <&"${BTC[0]}"; buf+="$chunk"
+      clean=$(printf '%s' "$buf" | sed 's/\x1b\[[0-9;]*[A-Za-z]//g')
+      case "$clean" in
+        *"Pairing successful"*|*"AlreadyExists"*|*"Paired: yes"*) res=ok; break ;;
+        *"Failed to pair"*|*"AuthenticationFailed"*|*"AuthenticationCanceled"*|*"not available"*) res=fail; break ;;
+        *"Enter passkey"*|*"Enter PIN code"*) read -rp "PIN: " pin </dev/tty; send "$pin"; buf="" ;;
+        *"Confirm passkey"*|*"Request confirmation"*) send "yes"; buf="" ;;
+      esac
+    done
+    if [ "$res" = ok ]; then send "trust $MAC"; sleep 1; send "disconnect $MAC"; sleep 1; send "quit"
+      echo "✓ $NAME е сдвоено. В MeshEye: „Свържи“ → USB / COM порт / Bluetooth → „Bluetooth — $NAME“."
+    else send "quit"; echo "✗ Сдвояването не мина. Провери PIN-а, рестартирай радиото и пусни пак: sudo mesheye pair"; exit 1; fi ;;
+  -h|--help|help|*) sed -n '3,11p' "$0" ;;
+esac

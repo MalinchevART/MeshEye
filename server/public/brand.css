@@ -1,0 +1,133 @@
+/* ==========================================================================
+   MeshEye („Окото на Меша“) — BRAND LAYER  (3.9.1)
+   A product of N&M Control · Author: Malinchev ART · co-developed with the MeshControl team
+   --------------------------------------------------------------------------
+   Loaded after the base style sheets: Montserrat (the N&M type face),
+   the "N&M" colour scheme (now the default), logo and credits blocks,
+   and a light polish over the whole UI (radius, glow, headings, buttons).
+   Tokens follow _brand/NM-Control/brand-tokens.css (--nm-*).
+   ========================================================================== */
+
+/* ---------- [FONTS] Montserrat 400–700, latin + cyrillic (SIL OFL, brand/fonts/OFL.txt) ---------- */
+@font-face{font-family:'Montserrat';font-style:normal;font-weight:400;font-display:swap;src:url('brand/fonts/montserrat-latin-400-normal.woff2') format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;}
+@font-face{font-family:'Montserrat';font-style:normal;font-weight:400;font-display:swap;src:url('brand/fonts/montserrat-cyrillic-400-normal.woff2') format('woff2');unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116;}
+@font-face{font-family:'Montserrat';font-style:normal;font-weight:500;font-display:swap;src:url('brand/fonts/montserrat-latin-500-normal.woff2') format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;}
+@font-face{font-family:'Montserrat';font-style:normal;font-weight:500;font-display:swap;src:url('brand/fonts/montserrat-cyrillic-500-normal.woff2') format('woff2');unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116;}
+@font-face{font-family:'Montserrat';font-style:normal;font-weight:600;font-display:swap;src:url('brand/fonts/montserrat-latin-600-normal.woff2') format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;}
+@font-face{font-family:'Montserrat';font-style:normal;font-weight:600;font-display:swap;src:url('brand/fonts/montserrat-cyrillic-600-normal.woff2') format('woff2');unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116;}
+@font-face{font-family:'Montserrat';font-style:normal;font-weight:700;font-display:swap;src:url('brand/fonts/montserrat-latin-700-normal.woff2') format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;}
+@font-face{font-family:'Montserrat';font-style:normal;font-weight:700;font-display:swap;src:url('brand/fonts/montserrat-cyrillic-700-normal.woff2') format('woff2');unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116;}
+
+/* ---------- [TOKENS] N&M palette ---------- */
+:root{
+  --nm-cyan:#00E5FF; --nm-blue:#007BFF; --nm-red:#D32F2F; --nm-light:#E5E7EB;
+  --nm-graphite:#1A1D21; --nm-dark:#2E343B; --nm-bg:#0F1216; --nm-text-2:#AEB6C2;
+  --nm-grad:linear-gradient(135deg,var(--nm-cyan),var(--nm-blue));
+  --nm-rule:linear-gradient(90deg,var(--nm-cyan) 0 33%,var(--nm-blue) 33% 66%,var(--nm-red) 66%);
+  --nm-font:'Montserrat',"Segoe UI",system-ui,sans-serif;
+}
+
+/* ---------- [THEME] "N&M" — graphite, electric cyan / blue, deep red accent (default since 3.9.1) ---------- */
+body[data-theme="nm"]{
+  --bg:#0F1216; --panel:#1A1D21; --panel2:#15181C; --border:#2E343B;
+  --text:#E5E7EB; --muted:#AEB6C2; --accent:#00E5FF; --accent2:#007BFF; --purple:#8B9CFF;
+  --teal:#2DE1D0; --warn:#F5B300; --danger:#FF5252; --info:#38BDF8;
+  --hover:#22272D; --sel:#123040; --pbg:#005FCC; --pbd:#007BFF;
+  --rowline:#22272D; --outbg:#0B3550; --outbd:#007BFF;
+  --topa:#171A1E; --topb:#0F1216; --sidebg:#121519; --glow:#0c2b33;
+}
+
+/* ---------- [TYPE] Montserrat everywhere except code / hex ---------- */
+body, button, input, select, textarea{ font-family:var(--nm-font); font-feature-settings:"locl" 0; }   /* plain Cyrillic shapes (no Bulgarian italic-like forms) — easier to read */
+h1,h2,h3,h4,.panel-head b,.kpi b{ font-weight:700; letter-spacing:.01em; }
+.panel-head{ position:relative; }
+.panel-head::after{ content:''; position:absolute; left:14px; right:14px; bottom:-1px; height:2px; background:var(--nm-rule); opacity:.35; border-radius:2px; }
+body[data-theme="day"] .panel-head::after{ opacity:.55; }
+
+/* ---------- [LOGO] sidebar: full horizontal logo, dark/light variant ---------- */
+#side .brand{ padding:16px 14px 12px; justify-content:flex-start; }
+#side .brand img{ width:100%; max-width:212px; height:auto; border-radius:0; box-shadow:none; animation:none; filter:drop-shadow(0 0 10px rgba(0,229,255,.18)); }
+#side .brand .logo-l{ display:none; }
+body[data-theme="day"] #side .brand .logo-d{ display:none; }
+body[data-theme="day"] #side .brand .logo-l{ display:block; }
+
+/* ---------- [CREDITS] bottom of the sidebar ---------- */
+#side .sidetag.credits{ flex-direction:column; align-items:stretch; gap:8px; padding:12px 14px 14px; }
+.credits .crline{ display:flex; align-items:center; gap:10px; }
+.credits .crline img{ width:30px; height:30px; border-radius:7px; animation:none; }
+.credits .crline b{ display:inline; font-size:14px; }
+.credits .crline .muted{ display:block; font-size:12px; }
+.credits .crlogos{ display:flex; gap:10px; align-items:center; }
+.credits .crlogos img{ height:30px; width:auto; border-radius:6px; animation:none; opacity:.92; }
+.credits .crtext{ font-size:11.5px; line-height:1.45; color:var(--muted); }
+.credits .crtext b{ display:inline; font-size:11.5px; color:var(--text); font-weight:600; }
+
+/* ---------- [ABOUT] about / credits card (Settings + Help) ---------- */
+.aboutcard{ display:flex; gap:18px; align-items:center; flex-wrap:wrap; padding:16px; border:1px solid var(--border); border-radius:14px; background:linear-gradient(135deg,rgba(0,229,255,.06),rgba(0,123,255,.04)); margin:8px 0 14px; }
+.aboutcard .alogo{ height:64px; width:auto; }
+.aboutcard .atext{ flex:1; min-width:260px; font-size:15px; line-height:1.55; }
+.aboutcard .atext b{ color:var(--text); }
+.aboutcard .alogos{ display:flex; gap:14px; align-items:center; }
+.aboutcard .alogos img{ height:44px; width:auto; border-radius:8px; }
+.aboutcard .alogos figure{ display:flex; flex-direction:column; align-items:center; gap:4px; font-size:12px; color:var(--muted); margin:0; }
+
+/* ---------- [POLISH] small, safe touches over every theme ---------- */
+.btn.primary{ background:var(--nm-grad); border-color:transparent; color:#04121a; font-weight:700; }
+body[data-theme="day"] .btn.primary{ color:#fff; }
+.btn{ border-radius:10px; transition:box-shadow .15s, transform .05s, border-color .15s; }
+.btn:hover{ box-shadow:0 0 0 1px var(--accent), 0 0 14px rgba(0,229,255,.18); }
+.btn:active{ transform:translateY(1px); }
+.panel{ border-radius:14px; }
+.input:focus{ outline:none; border-color:var(--accent); box-shadow:0 0 0 3px rgba(0,229,255,.15); }
+#tabs .tab.active{ box-shadow:inset 3px 0 0 var(--accent); }
+::selection{ background:rgba(0,229,255,.28); }
+/* wizard: brand header */
+.wzbox .wzbrand{ display:flex; justify-content:center; margin:2px 0 10px; }
+.wzbox .wzbrand img{ height:76px; width:auto; }
+.wzbox .wzcred{ display:flex; gap:12px; justify-content:center; align-items:center; margin:10px 0 2px; flex-wrap:wrap; font-size:13px; color:var(--muted); }
+.wzbox .wzcred img{ height:30px; width:auto; border-radius:6px; }
+.wzbox .wzform{ display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:10px; margin:10px 0; }
+.wzbox .wzform label{ display:flex; flex-direction:column; gap:4px; font-size:14px; }
+/* help: quick start block */
+.helpquick{ border:1px solid var(--border); border-left:4px solid var(--accent); border-radius:12px; padding:12px 16px; margin:4px 0 16px; background:var(--panel2); }
+.helpquick ol{ margin:6px 0 0 22px; display:grid; gap:6px; font-size:15px; line-height:1.5; }
+.lchip.mqchip.bad .dot{ background:var(--danger); box-shadow:0 0 6px var(--danger); }
+.lchip.mqchip{ border-color:rgba(167,139,250,.6); }
+/* ---------- [3.9.4] MQTT / Automation tabs ---------- */
+.pagewrap{ padding:18px 22px; margin-bottom:14px; font-size:15px; }
+.pagewrap h2{ margin:0 0 8px; }
+.pagewrap .frow{ display:flex; gap:12px; flex-wrap:wrap; margin:10px 0; }
+.pagewrap .frow label{ display:flex; flex-direction:column; gap:4px; min-width:140px; }
+.pagewrap .tbl{ width:100%; }
+.pagewrap .tbl tr[data-num]{ cursor:pointer; }
+.navbadge.ok{ background:transparent; color:var(--teal); min-width:0; padding:0 4px; }
+.navbadge.bad{ background:transparent; color:var(--danger); min-width:0; padding:0 4px; }
+/* ---------- [3.9.6] node log ---------- */
+.devlog{ font-family:Consolas,'Cascadia Mono',monospace; font-size:14px; line-height:1.45; background:var(--panel2); border:1px solid var(--border); border-radius:10px; padding:10px 12px; max-height:60vh; overflow:auto; white-space:pre-wrap; margin:0; }
+.devlog .bad{ color:var(--danger); font-weight:700; }
+/* ---------- [3.9.7] MQTT / Automation — cards, live state, directions ---------- */
+.mq2 h2{ margin-bottom:12px; }
+.mqgrid{ display:grid; grid-template-columns:repeat(auto-fit,minmax(380px,1fr)); gap:14px; }
+.mqcard{ border:1px solid var(--border); border-radius:14px; padding:14px 16px; background:var(--panel2); display:flex; flex-direction:column; gap:10px; }
+.mqcard h3{ margin:0; font-size:18px; }
+.mqcard p{ margin:0; }
+.mqswitch{ display:flex; gap:10px; align-items:center; font-size:16px; }
+.mqswitch input, .mqchk input{ width:20px; height:20px; accent-color:var(--accent); }
+.mqports{ display:flex; flex-wrap:wrap; gap:8px 12px; align-items:center; }
+.mqchk{ display:inline-flex; gap:7px; align-items:center; padding:7px 11px; border:1px solid var(--border); border-radius:10px; background:var(--panel); cursor:pointer; font-size:15px; }
+.mqchk:has(input:checked){ border-color:var(--accent); box-shadow:inset 0 0 0 1px var(--accent); }
+.mqflow{ display:flex; align-items:center; gap:12px; font-size:16px; }
+.mqflow span{ padding:6px 12px; border-radius:20px; background:var(--panel); border:1px solid var(--border); }
+.mqflow b{ color:var(--accent); font-size:22px; }
+.mqflow2{ font-size:15px; }
+.mqsave{ display:flex; gap:14px; align-items:center; margin-top:14px; flex-wrap:wrap; }
+.mqstate{ display:flex; flex-wrap:wrap; gap:8px 14px; align-items:center; padding:12px 16px; border-radius:14px; border:1px solid var(--border); margin-bottom:14px; font-size:17px; background:var(--panel2); }
+.mqstate .mqdot{ font-size:22px; }
+.mqstate.s-connected{ border-color:var(--teal); } .mqstate.s-connected .mqdot{ color:var(--teal); }
+.mqstate.s-connecting .mqdot, .mqstate.s-retry .mqdot{ color:var(--warn); }
+.mqstate.s-error .mqdot, .mqstate.s-retry{ border-color:var(--warn); } .mqstate.s-error .mqdot{ color:var(--danger); }
+.mqstate .mqerr{ color:var(--danger); }
+.mqstate .mqnums{ flex-basis:100%; color:var(--muted); font-size:15px; }
+.mq2 label.mqchk, .mq2 label.mqswitch{ flex-direction:row !important; align-items:center !important; text-align:left; }
+.mq2 label.mqchk > input[type=checkbox], .mq2 label.mqchk > input[type=radio], .mq2 label.mqswitch > input{ width:20px !important; min-width:20px; height:20px; margin:0; flex:0 0 auto; }
+.mq2 .mqchk .input{ width:100px; padding:6px 8px; }

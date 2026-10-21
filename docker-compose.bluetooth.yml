@@ -1,0 +1,19 @@
+# Bluetooth в контейнера (Linux / Raspberry Pi) — добавя се към основния файл:
+#   docker compose -f docker-compose.yml -f docker-compose.bluetooth.yml up -d --build
+# linux/install.sh го прави сам, ако машината има Bluetooth.
+#
+# Как работи: радиото се сдвоява веднъж НА ХОСТА (mesheye pair  или  bluetoothctl → pair / trust),
+# а контейнерът говори с BlueZ на хоста през системната D-Bus шина (монтира се сокетът).
+# Не трябва privileged, не трябва host мрежа; Bluetooth-ът остава на хоста за всичко останало.
+# AppArmor (Ubuntu) иначе спира D-Bus от контейнера — затова apparmor:unconfined само за него.
+# Docker Desktop на Windows / macOS НЯМА Bluetooth в контейнерите — там: „Bluetooth през браузъра“.
+
+services:
+  okoto:
+    volumes:
+      - /run/dbus/system_bus_socket:/run/dbus/system_bus_socket
+    environment:
+      - NOBLE_BINDINGS=dbus
+      - DBUS_SYSTEM_BUS_ADDRESS=unix:path=/run/dbus/system_bus_socket
+    security_opt:
+      - apparmor:unconfined
