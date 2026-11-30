@@ -173,7 +173,7 @@ class MeshCoreConnection extends MeshConnection {
     const sock = net.createConnection({ host, port });
     this.sock = sock;
     sock.setNoDelay(true);
-    sock.setKeepAlive(true, 15000);
+    sock.setKeepAlive(true, 60000);   // 3.9.8: 60 s keepalive
     sock.setTimeout(15000, () => { if (this.state === 'connecting') sock.destroy(new Error('няма отговор (таймаут)')); });
     sock.on('connect', () => { sock.setTimeout(0); if (gen === this._linkGen) this._onTransportUp(); });
     sock.on('data', (d) => { if (gen === this._linkGen) this._feed(d); });
@@ -199,6 +199,11 @@ class MeshCoreConnection extends MeshConnection {
     this._interval(() => this.emit('persist'), 60000);
     this._interval(() => { if (this.ready) { this._battery().catch(() => {}); this._radioStats().catch(() => {}); } }, 300000);
     this._timeout(() => {
+      // 3.9.8: over Bluetooth the MeshCore firmware ignores every command until the link is PIN-bonded — Windows must pair it
+      if (this.rxCount === 0 && this.state === 'connected' && this.sock && this.sock.net === 'meshcore') {
+        this.log('sys', 'MeshCore по Bluetooth: командите излизат, но радиото мълчи — то иска сдвояване с PIN. Windows → Настройки → Bluetooth → премахни радиото → „Добави устройство“ → PIN 123456 (или този от екрана му); после „Свържи“ отново. · MeshCore over Bluetooth needs PIN pairing: remove the radio in Windows Bluetooth settings, add it again with PIN 123456 (or the one on its screen), then Connect.');
+        return;
+      }
       if (this.rxCount === 0 && this.state === 'connected') this.log('sys', 'Портът е отворен, но MeshCore радиото не отговаря. Провери: (1) дали е правилният порт; (2) дали фърмуерът е „Companion“ (USB или WiFi), а не Repeater/Room; (3) дали друга програма не държи порта.');
     }, 10000);
   }
@@ -438,7 +443,8 @@ class MeshCoreConnection extends MeshConnection {
       else if (code === PUSH.NEW_ADVERT) { this._onContact(b, true); this.emit('changed'); }
       else if (code === PUSH.ADVERT || code === PUSH.PATH_UPDATED) this._onAdvert(b);
       else if (code === PUSH.MSG_WAITING) { if (this.ready) this._syncMessages(); }
-      else if (code === PUSH.CONTACT_DELETED) { /* the radio removed it — keep it in MeshEye's list */ }
+      else if (code === 0x90) { const t = 'MeshCore: таблицата с контакти в радиото е пълна — новите нодове няма да се запомнят (или радиото трие стари). Изтрий ненужни контакти. · Contact table full.'; this.log('sys', t); this.emit('notice', { key: 'mc-contacts-full', level: 'warn', text: t }); }   // 3.9.8 К14
+      else if (code === PUSH.CONTACT_DELETED) { const k = b.length >= 33 ? b.subarray(1, 33).toString('hex') : ''; const n = k ? [...this.nodes.values()].find(x => x.pubkey === k) : null; this.log('sys', 'MeshCore: радиото изтри контакт' + (n ? ' ' + (n.name || '') : '') + ' от паметта си (остава в списъка тук). · The radio dropped a contact.'); }
       else if (code === PUSH.LOG_RX_DATA) this._onRxLog(b);
       else if (code === PUSH.SEND_CONFIRMED) this._onConfirmed(b);
       else if (code === PUSH.LOGIN_SUCCESS || code === PUSH.LOGIN_FAIL) this._onLogin(b);

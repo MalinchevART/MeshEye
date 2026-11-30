@@ -67,6 +67,8 @@ function livePackets() {
 // reaction to a ToRadio from the client
 function onToRadio(tr, push) {
   lastToRadio.push(Object.keys(tr.toJSON()));
+  if (tr.heartbeat) console.log('fake-node: HB nonce=' + (tr.heartbeat.nonce || 0));
+  if (tr.disconnect) console.log('fake-node: BYE');
   if (tr.wantConfigId) { for (const b of configStream(tr.wantConfigId)) push(b); setTimeout(() => livePackets().forEach(push), 300); return; }
   if (tr.packet && tr.packet.decoded) {
     const d = tr.packet.decoded;

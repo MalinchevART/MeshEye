@@ -12,6 +12,8 @@ const IDS = ['A', 'B', 'C', 'D'];
 const GROUPS = ['fav', 'g1', 'g2'];
 const KINDS = ['meshtastic', 'meshcore'];
 const nowS = () => Math.floor(Date.now() / 1000);
+// 3.9.8: USB identity of a serial port — serial number, else VID:PID (remembered when the radio worked)
+const usbIdOf = (p) => p ? (p.serialNumber ? 'sn:' + p.serialNumber : (p.vendorId ? 'vp:' + p.vendorId + ':' + p.productId : '')) : '';
 
 class LinkManager {
   constructor(settings, onSave) {
@@ -46,7 +48,7 @@ class LinkManager {
     // kind: 'meshtastic' (now) | 'meshcore' (prepared — connector comes later); the letter + kind mark where a node was heard
     s.links = s.links.slice(0, MAX_LINKS).map((l, i) => ({ id: IDS.includes(l.id) ? l.id : IDS[i], kind: KINDS.includes(l.kind) ? l.kind : 'meshtastic', label: l.label || '', transport: l.transport || 'tcp',
       host: l.host || '', port: +l.port || 4403, serialPath: l.serialPath || '', autoConnect: !!l.autoConnect,
-      gentle: l.gentle !== false, httpFallback: l.httpFallback !== false, ...(l.httpPort ? { httpPort: +l.httpPort } : {}) }));
+      gentle: l.gentle !== false, httpFallback: l.httpFallback !== false, ...(l.httpPort ? { httpPort: +l.httpPort } : {}), ...(l.usbId ? { usbId: String(l.usbId) } : {}) }));
     if (!s.activeLink || !s.links.some(l => l.id === s.activeLink)) s.activeLink = s.links[0].id;
     if (s.autoDeleteDays == null) s.autoDeleteDays = 30;
     if (!s.groupNames) s.groupNames = { fav: 'Любими', g1: 'Група 1', g2: 'Група 2' };
@@ -65,10 +67,11 @@ class LinkManager {
     this.links.set(cfg.id, link);
     for (const [ev, fn] of this.handlers) mesh.on(ev, (...a) => fn(cfg.id, ...a));
     mesh.on('port-missing', (p) => this._findMovedPort(link, p).catch(() => {}));
+    mesh.on('state', (st) => { if (st === 'connected') this._rememberUsb(link).catch(() => {}); });
     return link;
   }
 
-  // the COM port of a USB radio is gone: if exactly one other USB serial port is free, it is most likely the same radio
+  // the COM port of a USB radio is gone: follow it only to a free port with the SAME USB identity (3.9.8 — never another radio's port)
   async _findMovedPort(link, oldPath) {
     const now = Date.now();
     if (link._portSearchAt && now - link._portSearchAt < 60000) return;
@@ -76,12 +79,22 @@ class LinkManager {
     const ports = await MeshConnection.listSerialPorts();
     if (!Array.isArray(ports)) return;
     const used = new Set([...this.links.values()].filter(l => l !== link && l.cfg.transport === 'serial').map(l => l.cfg.serialPath));
-    const cand = ports.filter(p => p.path !== oldPath && !used.has(p.path) && (p.kind === 'usb' || p.vendorId));
+    const id = link.cfg.usbId || '';
+    if (!id) { link.mesh.log('sys', `${oldPath} го няма. Избери новия порт в „Свържи“ (радиото още не е запомнено по сериен номер). · Port gone — pick the new one in Connect.`); return; }
+    const cand = ports.filter(p => p.path !== oldPath && !used.has(p.path) && (p.kind === 'usb' || p.vendorId) && usbIdOf(p) === id);
     if (cand.length !== 1) { if (cand.length > 1) link.mesh.log('sys', `${oldPath} го няма; свободни USB портове: ${cand.map(c => c.path).join(', ')} — избери верния в „Свържи“.`); return; }
     const np = cand[0].path;
     link.cfg.serialPath = np; link.mesh.settings.serialPath = np;
     link.mesh.log('sys', `${oldPath} го няма — радиото вероятно е на ${np} (Windows е сменил номера). Свързвам се там.`);
     this.onSave();
+  }
+
+  // 3.9.8: remember which USB device sits on this slot (serial number) once it works
+  async _rememberUsb(link) {
+    const c = link.cfg; if (c.transport !== 'serial' || !c.serialPath) return;
+    const ports = await MeshConnection.listSerialPorts(); if (!Array.isArray(ports)) return;
+    const p = ports.find(x => x.path === c.serialPath); const id = p ? usbIdOf(p) : '';
+    if (id && c.usbId !== id) { c.usbId = id; link.mesh.settings.usbId = id; this.onSave(); }
   }
 
   on(ev, fn) { this.handlers.push([ev, fn]); for (const [id, l] of this.links) l.mesh.on(ev, (...a) => fn(id, ...a)); if (this.mqttMesh) this.mqttMesh.on(ev, (...a) => fn('M', ...a)); }
@@ -116,7 +129,7 @@ class LinkManager {
     if ('transport' in patch) c.transport = ['tcp', 'serial', 'http'].includes(patch.transport) ? patch.transport : 'tcp';
     if ('host' in patch) c.host = String(patch.host || '').trim().replace(/^https?:\/\//, '').replace(/\/.*$/, '').replace(/^-+/, '').replace(/[^\w.:\-\[\]]/g, '');   // never an option for ping
     if ('port' in patch) c.port = Math.min(65535, Math.max(1, +patch.port || 4403));
-    if ('serialPath' in patch) c.serialPath = String(patch.serialPath || '');
+    if ('serialPath' in patch) { const np = String(patch.serialPath || ''); if (np !== c.serialPath) delete c.usbId; c.serialPath = np; }
     if ('autoConnect' in patch) c.autoConnect = !!patch.autoConnect;
     // 3.9.6: gentle fetch over Wi-Fi (two steps + paced HTTP) and the TCP → HTTP fallback — both on unless turned off
     if ('gentle' in patch) c.gentle = patch.gentle !== false;

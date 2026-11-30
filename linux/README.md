@@ -3,7 +3,7 @@
 ## Инсталация с една команда
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/nmalinchev-nlm/MeshEye/main/linux/install.sh | sudo bash
+curl -fsSL https://raw.githubusercontent.com/malinchevart/MeshEye/main/linux/install.sh | sudo bash
 ```
 
 Скриптът:

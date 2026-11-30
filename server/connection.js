@@ -204,7 +204,7 @@ class MeshConnection extends EventEmitter {
     const sock = net.createConnection({ host, port });
     this.sock = sock;
     sock.setNoDelay(true);
-    sock.setKeepAlive(true, 15000);
+    sock.setKeepAlive(true, 60000);   // 3.9.8: 60 s — a 15 s Windows keepalive made some ESP32 nodes drop the API client
     sock.setTimeout(15000, () => { if (this.state === 'connecting') sock.destroy(new Error('няма отговор (таймаут)')); });
     sock.on('connect', () => { sock.setTimeout(0); if (gen === this._linkGen) this._onTransportUp(); });
     sock.on('data', (d) => { if (gen === this._linkGen) this._feed(d); });
@@ -371,7 +371,8 @@ class MeshConnection extends EventEmitter {
     // keep asking until the config arrives (serial devices may boot / re-enumerate first)
     // …but not while the dump is still flowing: a new request restarts it, and a big NodeDB over serial would never finish
     this._interval(() => { if (!this.ready && this.state === 'connected' && Date.now() - this._lastRxAt > (this._gentle() ? 12000 : 6000)) this._sendWantConfig(this._cfgStage); }, 6000);
-    this._interval(() => this._sendHeartbeat(), 60000);
+    // 3.9.8: over Wi-Fi a heartbeat every 10 s — some ESP32 / S3 nodes reset an idle API client after ~20 s
+    this._interval(() => this._sendHeartbeat(), (this.transport === 'tcp' || this.transport === 'http') ? 10000 : 60000);
     this._interval(() => this._checkOffline(), 15000);
     this._interval(() => this.emit('persist'), 60000);
     if (this.transport === 'serial' && this.sock !== 'serial-bridge') {
@@ -399,6 +400,7 @@ class MeshConnection extends EventEmitter {
   disconnect() {
     this._manual = true;
     if (this._reconnectTimer) { clearTimeout(this._reconnectTimer); this._reconnectTimer = null; }
+    this._sayBye();
     this._closeLink();
     this._setState('disconnected');
   }
@@ -410,9 +412,10 @@ class MeshConnection extends EventEmitter {
     this._httpStop = true;
     const s = this.sock;
     this.sock = null;
+    const bye = this._bye; this._bye = false;
     if (s && typeof s === 'object') {
-      try { if (s.destroy && !(s.isOpen !== undefined)) s.destroy(); } catch (_) {}
-      try { if (s.isOpen) s.close(() => {}); } catch (_) {}
+      try { if (s.destroy && !(s.isOpen !== undefined)) { if (bye && s.end && !s.destroyed) { s.end(); setTimeout(() => { try { s.destroy(); } catch (_) {} }, 400); } else s.destroy(); } } catch (_) {}
+      try { if (s.isOpen) { if (bye && s.drain) s.drain(() => { try { s.close(() => {}); } catch (_) {} }); else s.close(() => {}); } } catch (_) {}
     }
     if (s === 'serial-bridge') this.emit('bridge-close');
     this.buf = Buffer.alloc(0);
@@ -528,7 +531,10 @@ class MeshConnection extends EventEmitter {
     }
     this._write({ wantConfigId: this._configNonce });
   }
-  _sendHeartbeat() { this._write({ heartbeat: {} }); }
+  // 3.9.8: every heartbeat carries a new nonce (never 0/1) — some firmware ignores identical heartbeats
+  _sendHeartbeat() { this._hbNonce = ((this._hbNonce || 1) % 0x7ffffff0) + 1; if (this._hbNonce < 2) this._hbNonce = 2; this._write({ heartbeat: { nonce: this._hbNonce } }); }
+  // 3.9.8: tell the radio we are leaving (frees its single API slot at once instead of after the idle timeout)
+  _sayBye() { try { if (this.sock && this.state === 'connected' && this._write({ disconnect: true })) this._bye = true; } catch (_) {} }
 
   /* ---------------- stream parsing ---------------- */
 
@@ -714,6 +720,12 @@ class MeshConnection extends EventEmitter {
     }
     // 3.9.6: the node's own debug log over the API (Radio settings → Security → "Debug log over API") → Events → Node log
     if (m.logRecord) { const r = m.logRecord, lv = { 50: 'CRIT', 40: 'ERROR', 30: 'WARN', 20: 'INFO', 10: 'DEBUG', 5: 'TRACE' }[r.level] || ''; this.emit('devlog', (lv ? lv + ' ' : '') + (r.source ? '[' + r.source + '] ' : '') + String(r.message || '').trim()); return; }
+    // 3.9.8 К13: warnings the firmware sends to the client (duplicated / weak key, refused by a limit…) → Events + bell
+    if (m.clientNotification) { const cn = m.clientNotification, lv = (cn.level >= 40) ? 'crit' : 'warn';
+      const kind = cn.duplicatedPublicKey ? 'dupkey' : cn.lowEntropyKey ? 'weakkey' : 'note';
+      const extra = kind === 'dupkey' ? ' · Друг нод ползва същия публичен ключ — генерирай нов ключ (Настройки на радиото → Сигурност). · Another node uses the same public key — regenerate it.' : kind === 'weakkey' ? ' · Ключът е слаб (ниска ентропия) — генерирай нов. · Weak key — regenerate it.' : '';
+      const text = 'Радиото съобщава: ' + String(cn.message || kind).trim() + extra;
+      this.log('sys', text); this.emit('notice', { key: kind === 'note' ? 'note:' + String(cn.message || '').slice(0, 40) : kind, level: kind === 'note' ? lv : 'crit', text }); return; }
     if (m.queueStatus) { this.queue = { free: m.queueStatus.free, max: m.queueStatus.maxlen }; return; }
     if (m.rebooted) { this.log('sys', 'Нодът се рестартира — изтеглям конфигурацията отново.'); this.ready = false; this._sendWantConfig(1); return; }
   }
@@ -1253,6 +1265,8 @@ class MeshConnection extends EventEmitter {
   isOnline(n) {
     if (!n.lastHeard) return false;
     const mins = this.settings.offlineAfterMin || 30;
+    // 3.9.8: MeshCore repeaters / rooms / sensors advertise only every ~47 h (firmware 1.16) — alive while heard within 49 h; companions go by activity
+    if (n.net === 'mc' && n.mcType >= 2 && !n.mcSelf) return (nowS() - n.lastHeard) < Math.max(mins * 60, 49 * 3600);
     return (nowS() - n.lastHeard) < mins * 60;
   }
 

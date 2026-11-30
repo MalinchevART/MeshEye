@@ -159,12 +159,13 @@ class BlePort extends EventEmitter {
     if (this.net === 'meshcore') {
       this.rx = ch(NUS_RX); this.tx = ch(NUS_TX);
       if (!this.rx || !this.tx) throw new Error('MeshCore: липсва Nordic UART услугата — фърмуерът „Companion BLE“ ли е?');
+      this.tx.removeAllListeners('data');   // K6: noble reuses the characteristic after a reconnect — an old listener would double every frame
       this.tx.on('data', (d) => { const f = Buffer.alloc(3 + d.length); f[0] = 0x3e; f.writeUInt16LE(d.length, 1); d.copy(f, 3); this.emit('data', f); });
-      await sub(this.tx);
+      try { await sub(this.tx); } catch (e) { const m = String(e.message || e); throw new Error('MeshCore: абонирането за отговорите е отказано (' + m + ')' + (/access|denied|auth|encrypt|insufficient/i.test(m) ? ' — сдвои радиото в Windows с PIN 123456 (или от екрана му) · pair it in Windows with its PIN' : '')); }   // 3.9.8
     } else {
       this.to = ch(MT_TO); this.from = ch(MT_FROM); this.num = ch(MT_NUM);
       if (!this.to || !this.from) throw new Error('Meshtastic: липсва BLE услугата — радиото сдвоено ли е в Windows / Linux (PIN-ът е на екрана му)?');
-      if (this.num) { this.num.on('data', () => this._drain()); try { await sub(this.num); } catch (_) {} }
+      if (this.num) { this.num.removeAllListeners('data'); this.num.on('data', () => this._drain()); try { await sub(this.num); } catch (_) {} }
       this._timer = setInterval(() => this._drain(), 2500);   // fallback when a notification is missed
     }
   }

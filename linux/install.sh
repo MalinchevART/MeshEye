@@ -4,7 +4,7 @@
 #  Продукт на N&M Control · Автор Malinchev ART · съвместно с екипа на MeshControl
 # --------------------------------------------------------------------------
 #  С една команда (сваля всичко от GitHub):
-#    curl -fsSL https://raw.githubusercontent.com/nmalinchev-nlm/MeshEye/main/linux/install.sh | sudo bash
+#    curl -fsSL https://raw.githubusercontent.com/malinchevart/MeshEye/main/linux/install.sh | sudo bash
 #  С избор:
 #    ... | sudo bash -s -- --native            без Docker: Node.js 22 + systemd (препоръчително за Raspberry Pi)
 #    ... | sudo bash -s -- --docker            Docker (инсталира Docker, ако го няма)
@@ -20,7 +20,7 @@
 # ==========================================================================
 set -euo pipefail
 
-REPO="${MESHEYE_REPO:-nmalinchev-nlm/MeshEye}"
+REPO="${MESHEYE_REPO:-malinchevart/MeshEye}"
 REF="${MESHEYE_REF:-}"
 BASE=/opt/mesheye
 SRC_DIR=$BASE/src                 # копие на repo-то (server/, linux/, docker-compose*.yml)

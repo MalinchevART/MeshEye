@@ -31,6 +31,7 @@ class Alarms {
       openAll: db.prepare('SELECT key FROM alarms WHERE closed IS NULL')
     };
     links.on('ready', (id) => this.readySeen.add(id));
+    links.on('notice', (id, n) => { try { if (n && n.text) this.open('notice:' + id + ':' + n.key, n.level === 'crit' ? 'crit' : 'warn', 'radio', n.text, null, id); } catch (_) {} });   // 3.9.8 К13/К14
     this.timer = setInterval(() => { try { this.tick(); } catch (_) {} }, 5000);
   }
 
@@ -100,7 +101,7 @@ class Alarms {
       const key = 'noise:' + id, d = Math.round((cur - c.med) * 10) / 10;
       if (d >= rise || (openKeys.has(key) && d >= rise - 2)) { want.add(key); this.open(key, 'warn', 'noise', `Шумът при радио ${id} се вдигна: ${cur} dBm (+${d} dB над средното за 24 ч ${c.med} dBm)`, null, id); }
     }
-    for (const k of openKeys) if (!want.has(k) && !k.startsWith('link:')) this.close(k);     // link:<id> belongs to linkq.js
+    for (const k of openKeys) if (!want.has(k) && !k.startsWith('link:') && !k.startsWith('notice:')) this.close(k);   // notice:* (radio warnings) stay until acknowledged     // link:<id> belongs to linkq.js
   }
 
   list(o = {}) {

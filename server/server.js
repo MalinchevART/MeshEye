@@ -30,7 +30,7 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 
-const VERSION = '3.9.7';
+const VERSION = '3.9.8';
 const PORT = +process.env.PORT || 8080;
 const HOST = process.env.HOST || '0.0.0.0';
 const DATA = process.env.DATA_DIR || path.join(__dirname, 'data');
@@ -1450,6 +1450,8 @@ const server = http.createServer(async (req, res) => {
       // a radio added by name (meshtastic.local) must be skipped too — a second TCP client would kick ours off
       const busy = [];
       for (const h of busy0) { busy.push(h); try { const r = await require('dns').promises.lookup(h, { all: true }); for (const a of r) busy.push(a.address); } catch (_) {} }
+      busy.mc = [];   // 3.9.8: which of them are MeshCore
+      for (const l of links.links.values()) if (l.cfg.kind === 'meshcore' && l.cfg.host && l.cfg.transport !== 'serial') { busy.mc.push(l.cfg.host); try { for (const a of await require('dns').promises.lookup(l.cfg.host, { all: true })) busy.mc.push(a.address); } catch (_) {} }
       return json(res, 200, await disc.discover(links.any(), busy));
     }
     if (u === '/api/serial/ports' && req.method === 'GET') {
@@ -1582,6 +1584,6 @@ server.listen(PORT, HOST, () => {
   setTimeout(() => links.autoConnectAll(), 500);
 });
 
-function shutdown() { try { persistNow(); } catch (_) {} try { links.disconnectAll(); } catch (_) {} process.exit(0); }
+function shutdown() { try { persistNow(); } catch (_) {} let up = false; try { up = [...links.links.values()].some(l => l.mesh.state === 'connected' && l.cfg.transport !== 'serial'); links.disconnectAll(); } catch (_) {} if (up) setTimeout(() => process.exit(0), 300); else process.exit(0); }   // 3.9.8: let the goodbye frame leave over Wi-Fi
 process.on('SIGINT', shutdown);
 process.on('SIGTERM', shutdown);

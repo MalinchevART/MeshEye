@@ -25,7 +25,7 @@ async function waitFor(fn, ms = 15000) { const t0 = Date.now(); while (Date.now(
   const srv = spawn(process.execPath, [path.join(dir, 'server.js')], { env: { ...process.env, PORT: String(SP), HOST: '127.0.0.1', DATA_DIR: data, ELEV_URL: 'http://127.0.0.1:18299/elev', MESHEYE_BLE_LIB: path.join(__dirname, 'fake-noble.js') }, stdio: ['ignore', 'pipe', 'pipe'] });
   let srvLog = ''; srv.stdout.on('data', d => srvLog += d); srv.stderr.on('data', d => srvLog += d);
   try {
-    check('server starts', await waitFor(() => get('/api/health').then(h => h.version === '3.9.7')));
+    check('server starts', await waitFor(() => get('/api/health').then(h => h.version === '3.9.8')));
 
     {
       const V = (fs.readFileSync(path.join(dir, 'server.js'), 'utf8').match(/const VERSION = '([^']+)'/) || [])[1];
@@ -140,7 +140,13 @@ async function waitFor(fn, ms = 15000) { const t0 = Date.now(); while (Date.now(
     r = await post('/api/nodes/delete', { nums: [keep[1], meNode.num] });
     s = await get('/api/snapshot');
     check('manual delete (own radio protected)', r.j.deleted === 1 && !s.nodes.some(n => n.num === keep[1]) && s.nodes.some(n => n.isMe), r.j);
-    await post('/api/disconnect'); await sleep(300); await post('/api/connect');
+    // 3.9.8: Wi-Fi heartbeat every 10 s with a fresh nonce (never 0/1), goodbye frame on disconnect
+    await waitFor(() => (fakeLog.match(/HB nonce=\d+/g) || []).length >= 2, 25000);
+    { const hb = (fakeLog.match(/HB nonce=(\d+)/g) || []).map(x => +x.split('=')[1]);
+      check('heartbeat carries a changing nonce ≥ 2', hb.length >= 2 && hb.every(n => n >= 2) && new Set(hb).size === hb.length, hb); }
+    await post('/api/disconnect'); await sleep(600);
+    check('disconnect sends ToRadio.disconnect (frees the radio API slot)', /fake-node: BYE/.test(fakeLog));
+    await post('/api/connect');
     await waitFor(() => get('/api/snapshot').then(s => s.ready));
     await sleep(800);
     s = await get('/api/snapshot');

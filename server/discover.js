@@ -140,6 +140,7 @@ async function discover(mc, skipIps = []) {
     await Promise.all(Array.from({ length: 64 }, async () => {
       while (k < ips.length) {
         const ip = ips[k++];
+        if (skipIps.includes(ip)) { ((skipIps.mc || []).includes(ip) ? openMc : open).push(ip); continue; }   // a MeshCore radio of ours stays MeshCore               // 3.9.8: ours — never touched (even a bare connect kicks our link)
         const [a, c] = await Promise.all([portOpen(ip, 4403, 700), portOpen(ip, 5000, 700)]);
         if (a) open.push(ip);
         if (c) openMc.push(ip);

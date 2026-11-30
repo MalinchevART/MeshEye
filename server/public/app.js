@@ -30,7 +30,7 @@
 
 const $ = (s) => document.querySelector(s);
 const DEMO = new URLSearchParams(location.search).has('demo');
-const WEB_VERSION = '3.9.7';   // must equal VERSION in server.js
+const WEB_VERSION = '3.9.8';   // must equal VERSION in server.js
 
 /* ---------- i18n ---------- */
 const T = {
@@ -224,7 +224,8 @@ function ageClass(n) {
   if (n.isMe && n.online) return 'g';
   if (!n.lastHeard) return 'n';
   const d = Math.floor(Date.now() / 1000) - n.lastHeard;
-  const g = ((S.settings && S.settings.offlineAfterMin) || 30) * 60, b = beaconSec(n);
+  let g = ((S.settings && S.settings.offlineAfterMin) || 30) * 60, b = beaconSec(n);
+  if (n.net === 'mc' && n.mcType >= 2) { g = Math.max(g, 49 * 3600); b = Math.max(b, 49 * 3600); }   // 3.9.8: MeshCore repeaters/rooms/sensors advertise every ~47 h
   return d <= g ? 'g' : d <= b * 1.1 ? 'y' : d <= Math.max(86400, 2 * b) ? 'o' : 'r';
 }
 // which radio heard the node: A–D (green = within 24 h), M = via MQTT; own radios show their letter

@@ -1,24 +1,33 @@
-## MeshEye 3.9.7 — работна (тестова) версия
+## MeshEye 3.9.8 — working (test) release
 
-**MeshEye — „Окото на Меша“** е безплатен локален монитор и клиент за **Meshtastic** и **◆ MeshCore** мрежи: до 4 радиа (USB, Bluetooth, Wi-Fi, браузър), табло, нодове, карта, съобщения, анализатор на пакети, телеметрия, RF анализ, топология, MQTT, автоматизация и пълни настройки на радиото. Работи изцяло локално.
+**MeshEye — Eye of the Mesh („Окото на Меша“)** is a free, local monitor and client for **Meshtastic** and **◆ MeshCore** networks: up to 4 radios (USB, Bluetooth, Wi-Fi, browser), dashboard, nodes, map, messages, packet analyzer, telemetry, RF analysis, topology, MQTT, automation and full radio settings. Runs entirely on your own computer. Interface in Bulgarian and English.
 
-Тази версия е публикувана, за да се изпробват функциите. Докато трае тестът, тук излизат само поправки (3.9.x).
+This release is published so the features can be tried out. While testing is going on, only fixes (3.9.x) are released here.
 
-### Файлове
-- `MeshEye-3.9.7-Setup.exe` — инсталатор за Windows (без администратор, икона до часовника, по желание с Windows / Docker вариант).
-- `MeshEye-3.9.7-Portable.exe` — преносима версия (папка с данните до нея).
-- `SHA256SUMS-3.9.7.txt` — контролни суми.
-- Linux / Raspberry Pi: `curl -fsSL https://raw.githubusercontent.com/nmalinchev-nlm/MeshEye/main/linux/install.sh | sudo bash`
+### Files
+- `MeshEye-3.9.8-Setup.exe` — Windows installer (no administrator rights, tray icon, optional start with Windows / Docker option).
+- `MeshEye-3.9.8-Portable.exe` — portable version (data folder next to it).
+- `SHA256SUMS-3.9.8.txt` — checksums.
+- Linux / Raspberry Pi: `curl -fsSL https://raw.githubusercontent.com/malinchevart/MeshEye/main/linux/install.sh | sudo bash`
 
-Отваря се на http://localhost:8080. Windows SmartScreen: „Още информация“ → „Изпълни въпреки това“ (файловете не са подписани).
+Opens on http://localhost:8080. Windows SmartScreen: “More info” → “Run anyway” (the files are not signed).
 
-### Най-новото (3.9.4 – 3.9.7)
-- MQTT и Автоматизация наново: посоки, състояние на живо, портове с отметки, радиа и канали с отметки.
-- Щадяща Wi-Fi връзка (на две стъпки, HTTP при прекъсвания), лог при прекъсване, „Лог от нода“.
-- Linux: инсталатор с една команда (нативно / Docker), Bluetooth през BlueZ, командата `mesheye`, автостарт.
-- Bluetooth без браузър — сдвоеното радио излиза в списъка с портове.
+### What's new in 3.9.8 — base fixes
+- **Wi-Fi link:** TCP keepalive 60 s (was 15), “I'm alive” every 10 s over TCP/HTTP with a new nonce each time; on Disconnect / Remove / exit the radio receives a proper “goodbye” (ToRadio.disconnect).
+- **Network scan:** our own radios are left alone (no longer kicked off); a MeshCore device stays MeshCore.
+- **USB:** a changed COM number is followed only to the same radio (by serial number), never to another one.
+- **MeshCore over Bluetooth:** PIN pairing hint, a clear reason when subscribing is refused, no duplicate notifications after reconnecting.
+- **MeshCore repeater / room / sensor:** shown online for up to 49 h.
+- Firmware warnings (duplicate / weak key etc.) and “contact table is full” go to Events and the bell.
+- 334 automated checks.
 
-Пълният списък: [CHANGELOG.md](https://github.com/nmalinchev-nlm/MeshEye/blob/main/CHANGELOG.md)
+### Earlier (3.9.4 – 3.9.7)
+- MQTT and Automation redesigned: directions, live status, port check boxes, radios and channels with check boxes.
+- Gentle Wi-Fi link (two-step download, HTTP fallback), disconnect log, “Node log”.
+- Linux: one-command installer (native / Docker), Bluetooth through BlueZ, the `mesheye` command, autostart.
+- Bluetooth without the browser — the paired radio appears in the port list.
+
+Full list (in Bulgarian): [CHANGELOG.md](https://github.com/malinchevart/MeshEye/blob/main/CHANGELOG.md)
 
 ---
-Продукт на **N&M Control** · Автор **Malinchev ART** (LZ1WBB) · съвместна разработка с екипа на MeshControl · лиценз GPL-3.0
+A product of **N&M Control** · Author **Malinchev ART** (LZ1WBB) · developed together with the MeshControl team · license GPL-3.0

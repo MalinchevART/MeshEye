@@ -9,7 +9,7 @@ rem  После: записва промените, качва, слага та�
 rem  с Setup / Portable от dist\ (exe файловете НЕ влизат в git, само в Release-а).
 rem ============================================================================
 cd /d "%~dp0"
-set "REPO=nmalinchev-nlm/MeshEye"
+set "REPO=malinchevart/MeshEye"
 where git >nul 2>&1
 if errorlevel 1 (
   echo Git не е инсталиран. Инсталирай го с:  winget install --id Git.Git -e
@@ -51,7 +51,7 @@ gh auth status >nul 2>&1 || gh auth login -w
 gh repo view %REPO% >nul 2>&1
 if not errorlevel 1 goto haverepo
 echo === Създавам публичното repo %REPO% ===
-gh repo create %REPO% --public --description "MeshEye (Окото на Меша) - локален монитор и клиент за Meshtastic и MeshCore: карта, нодове, пакети, RF анализ, Bluetooth / USB / Wi-Fi. Продукт на N&M Control, автор Malinchev ART." --homepage "https://github.com/%REPO%"
+gh repo create %REPO% --public --description "MeshEye (Eye of the Mesh) - free local monitor and client for Meshtastic and MeshCore mesh networks: up to 4 radios, map, nodes, packets, RF analysis, MQTT, USB / Bluetooth / Wi-Fi. A product of N&M Control by Malinchev ART." --homepage "https://github.com/%REPO%"
 gh repo edit %REPO% --add-topic meshtastic --add-topic meshcore --add-topic lora --add-topic mesh-network --add-topic monitoring >nul 2>&1
 goto haverepo
 :nogh
@@ -59,13 +59,15 @@ echo (gh не е инсталиран - ако repo-то го няма, създ
 echo  gh може да се инсталира с:  winget install --id GitHub.cli -e   и после:  gh auth login
 pause
 :haverepo
+rem --- описанието на repo-то (About) на английски ---
+where gh >nul 2>&1 && gh repo edit %REPO% --description "MeshEye (Eye of the Mesh) - free local monitor and client for Meshtastic and MeshCore mesh networks: up to 4 radios, map, nodes, packets, RF analysis, MQTT, USB / Bluetooth / Wi-Fi. A product of N&M Control by Malinchev ART." --homepage "https://github.com/%REPO%" >nul 2>&1
 rem --- кой подписва промените (само за това repo, ако git още не знае) ---
 git config user.email >nul 2>&1 || goto setid
 goto idok
 :setid
 set "GHLOGIN="
 for /f "delims=" %%u in ('gh api user --jq .login 2^>nul') do set "GHLOGIN=%%u"
-if "%GHLOGIN%"=="" set "GHLOGIN=nmalinchev-nlm"
+if "%GHLOGIN%"=="" set "GHLOGIN=malinchevart"
 git config user.name "Malinchev ART"
 git config user.email "%GHLOGIN%@users.noreply.github.com"
 :idok
@@ -100,7 +102,7 @@ if not exist "dist\MeshEye-%VER%-Setup.exe" (
 gh release view "v%VER%" -R %REPO% >nul 2>&1
 if errorlevel 1 (
   echo === GitHub Release v%VER% ^(работна версия^) с Setup и Portable ===
-  gh release create "v%VER%" -R %REPO% -t "MeshEye %VER% — работна версия" -F "%NOTES%" "dist\MeshEye-%VER%-Setup.exe" "dist\MeshEye-%VER%-Portable.exe" "dist\SHA256SUMS-%VER%.txt"
+  gh release create "v%VER%" -R %REPO% -t "MeshEye %VER% — working (test) release" -F "%NOTES%" "dist\MeshEye-%VER%-Setup.exe" "dist\MeshEye-%VER%-Portable.exe" "dist\SHA256SUMS-%VER%.txt"
 ) else (
   echo === Release v%VER% вече го има - качвам файловете наново ===
   gh release edit "v%VER%" -R %REPO% -F "%NOTES%" >nul 2>&1
